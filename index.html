@@ -31,8 +31,9 @@
   #stats { top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); font-size:14px; line-height:1.5; }
   #stats b { color:#FFC107; font-size:18px; }
   #slots { top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
-  .slot { width:22px; height:22px; border-radius:6px; border:2px dashed rgba(255,255,255,.4); }
-  .slot.full { border-style:solid; border-color:#000; box-shadow:0 0 8px rgba(255,193,7,.7); }
+  .slot-label { font-size:12px; font-weight:700; opacity:.85; margin-right:2px; }
+  .slot { width:22px; height:22px; border-radius:6px; border:2px dashed rgba(255,255,255,.4); transition:transform .15s; }
+  .slot.full { border-style:solid; border-color:#000; box-shadow:0 0 8px rgba(255,193,7,.7); transform:scale(1.05); }
   #btns { top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); display:flex; gap:8px; pointer-events:auto; }
   button {
     cursor:pointer; border:none; border-radius:8px; padding:8px 16px; font-weight:700;
@@ -109,7 +110,7 @@
 
   <div id="hud">
     <div class="panel" id="stats">
-      Score <b id="score">0</b><br>
+      Earned <b id="earnings">0.00 zł</b><br>
       Delivered: <span id="delivered">0</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span>
     </div>
     <div class="panel" id="slots"></div>
@@ -132,7 +133,7 @@
 
   <div class="screen" id="startScreen">
     <h1>🛵 GLOVO RUSH</h1>
-    <p>Grab orders from shops around the city, then race them to customers before the timers run out. Faster drops = bigger tips. Watch the gaps, hit the boost pads, and keep the shift going!</p>
+    <p>Grab orders from shops around the city, then race them to customers before the timers run out. Faster drops = bigger tips in PLN. Watch the gaps, hit the boost pads, and keep the shift going!</p>
     <button id="startBtn" style="font-size:18px; padding:12px 28px;">Start Delivery</button>
     <div class="keys">Touch: <kbd>←</kbd>/<kbd>→</kbd> ride · <kbd>JUMP</kbd> jump &nbsp;|&nbsp; PC: <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> move · <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump · <kbd>R</kbd> restart · <kbd>P</kbd> pause</div>
   </div>
@@ -153,7 +154,6 @@ let W = 960, H = BASE_H;
 let GROUND_Y = 460;
 const WORLD_W = 6400;
 
-// Relative platform/customer offsets above GROUND_Y so resize works at any aspect ratio
 const PLAT_SPECS = [
   {x:600,  dy:110, w:170}, {x:900,  dy:192, w:150},
   {x:1900, dy:110, w:200}, {x:2300, dy:198, w:170},
@@ -172,13 +172,16 @@ const CUSTOMER_SPECS = [
 
 let plats = [];
 let mover = { ...MOVER_SPEC };
-let customers = [];
+let customers = CUSTOMER_SPECS.map(c => ({ x: c.x, y: GROUND_Y - c.dy, dy: c.dy }));
 
 function rebuildLevelHeights(){
   GROUND_Y = H - 80;
   plats = PLAT_SPECS.map(p => ({ x: p.x, y: GROUND_Y - p.dy, w: p.w }));
   mover.y = GROUND_Y - MOVER_SPEC.dy;
-  customers = CUSTOMER_SPECS.map(c => ({ x: c.x, y: GROUND_Y - c.dy }));
+  for (let i = 0; i < customers.length; i++) {
+    customers[i].x = CUSTOMER_SPECS[i].x;
+    customers[i].y = GROUND_Y - CUSTOMER_SPECS[i].dy;
+  }
 }
 
 function fitCanvas(){
@@ -186,7 +189,6 @@ function fitCanvas(){
   const vh = Math.max(240, innerHeight);
   const prevGround = GROUND_Y;
 
-  // Keep a logical height around 540–720 on tall screens so platforms stay reachable
   const logicalH = vh > vw ? Math.min(720, Math.max(BASE_H, Math.round((vh / vw) * 440))) : BASE_H;
   const logicalW = Math.max(480, Math.round((vw / vh) * logicalH));
 
@@ -199,7 +201,6 @@ function fitCanvas(){
 
   rebuildLevelHeights();
 
-  // Keep player grounded or shift Y proportionally if already running
   if (typeof P !== 'undefined' && P.y !== undefined) {
     if (P.onGround) {
       P.y = P.standOn ? mover.y : (P.y === prevGround ? GROUND_Y : P.y + (GROUND_Y - prevGround));
@@ -399,15 +400,20 @@ function genLayer(seed, count, minH, maxH, colors){
 const bldFar  = genLayer(1234, 16, 120, 260, ['#7fa8c9','#8fb4d2','#749dc0']);
 const bldNear = genLayer(9876, 14, 160, 330, ['#5d7f9e','#6b8aa8','#527492','#75939f']);
 
-/* ---------- [5] Game state ---------- */
+/* ---------- [5] Game state & PLN payouts ---------- */
 const STEP = 1/60, GRAV = 1500, JUMP_V = 650, MAX_SPD = 340,
       ACCEL = 900, BRAKE = 1500, FRICTION = 650, AIR_ACCEL = 520,
-      COYOTE = 0.10, JUMP_BUFFER = 0.12, CAPACITY = 3, PATIENCE = 45;
+      COYOTE = 0.10, JUMP_BUFFER = 0.12, CAPACITY = 3, PATIENCE = 90,
+      BASE_PAY_PLN = 15.0, MAX_TIP_PLN = 12.0, FALL_PENALTY_PLN = 5.0;
 
 const P = {};
 let shopsRT = [], orders = [], particles = [], popups = [];
-let score, delivered, shiftT, camX, running=false, paused=false;
+let earningsPLN, delivered, shiftT, camX, running=false, paused=false;
 let orderTimer, exhaustTimer, cp;
+
+function formatPLN(val){
+  return `${val.toFixed(2)} zł`;
+}
 
 function resetGame(){
   rebuildLevelHeights();
@@ -417,19 +423,43 @@ function resetGame(){
   });
   shopsRT = shops.map(s => ({...s, pending:[]}));
   orders = []; particles = []; popups = [];
-  score = 0; delivered = 0; shiftT = 0; camX = 0; orderTimer = 2; exhaustTimer = 0;
+  earningsPLN = 0; delivered = 0; shiftT = 0; camX = 0; orderTimer = 1.5; exhaustTimer = 0;
   cp = {x:150, y:GROUND_Y};
+  shopsRT[0].pending.push({ born: 0, color: ORDER_COLORS[0] });
   for(let i=0;i<3;i++) spawnOrder();
   paused = false; running = true;
   document.getElementById('pauseScreen').style.display='none';
   updateHUD();
 }
+
 function spawnOrder(){
   const totalPending = shopsRT.reduce((n,s)=>n+s.pending.length,0);
   if(totalPending >= 7) return;
-  const s = shopsRT[(Math.random()*shopsRT.length)|0];
-  if(s.pending.length >= 2) return;
+  const candidates = shopsRT.filter(s => s.pending.length < 2);
+  if(!candidates.length) return;
+  const s = candidates[(Math.random()*candidates.length)|0];
   s.pending.push({ born: shiftT, color: ORDER_COLORS[(Math.random()*ORDER_COLORS.length)|0] });
+}
+
+function pickCustomerForShop(shopX){
+  const targeted = new Set(orders.map(o => o.target));
+
+  let pool = customers.filter(c => {
+    const dist = Math.abs(c.x - shopX);
+    return !targeted.has(c) && dist >= 650 && dist <= 2700;
+  });
+
+  if(!pool.length){
+    pool = customers.filter(c => !targeted.has(c) && Math.abs(c.x - shopX) >= 600);
+  }
+
+  if(!pool.length){
+    pool = customers.filter(c => Math.abs(c.x - shopX) >= 600);
+  }
+
+  if(!pool.length) pool = customers;
+
+  return pool[(Math.random()*pool.length)|0];
 }
 
 /* ---------- [6] Physics & gameplay update ---------- */
@@ -495,7 +525,11 @@ function update(dt){
   if(P.y > H + 200){
     sfx.fall();
     P.x = cp.x; P.y = cp.y; P.vx = 0; P.vy = 0;
-    score = Math.max(0, score-30);
+    const lost = Math.min(earningsPLN, FALL_PENALTY_PLN);
+    earningsPLN = Math.max(0, +(earningsPLN - FALL_PENALTY_PLN).toFixed(2));
+    if(lost > 0){
+      popups.push({x:P.x, y:P.y-100, txt:`-${lost.toFixed(2)} zł`, t:1.4, c:'#ff6b6b'});
+    }
   }
 
   const speedRatio = Math.abs(P.vx) / MAX_SPD;
@@ -507,7 +541,7 @@ function update(dt){
     spawnParticle(P.x - 45*P.facing, P.y - 14, 'rgba(90,90,95,0.45)', 30, true);
   }
 
-  updateOrders();
+  updateOrders(dt);
   updateParticles(dt);
   updateHUD();
 
@@ -516,43 +550,61 @@ function update(dt){
   camX += (Math.max(0, Math.min(maxCam, target)) - camX) * Math.min(1, 8*dt);
 }
 
-function updateOrders(){
-  orderTimer -= dt_global;
-  if(orderTimer <= 0){ orderTimer = 3.5; spawnOrder(); }
+function updateOrders(dt){
+  orderTimer -= dt;
+  if(orderTimer <= 0){
+    orderTimer = 3.2;
+    spawnOrder();
+  }
 
   for(const s of shopsRT){
-    if(Math.abs(P.x - s.x) < 55 && P.onGround && orders.length < CAPACITY && s.pending.length){
+    const nearShopX = Math.abs(P.x - s.x) < 62;
+    const nearGroundY = Math.abs(P.y - GROUND_Y) < 42;
+    if(nearShopX && nearGroundY && orders.length < CAPACITY && s.pending.length){
       const o = s.pending.shift();
-      const targeted = new Set(orders.map(oo=>oo.target));
-
-      let pool = customers.filter(c => !targeted.has(c) && Math.abs(c.x - s.x) > 700);
-      if(!pool.length) pool = customers.filter(c => Math.abs(c.x - s.x) > 700);
-      if(!pool.length) pool = customers;
-
-      o.target = pool[(Math.random()*pool.length)|0];
+      o.target = pickCustomerForShop(s.x);
       o.takenAt = shiftT;
       orders.push(o);
       sfx.pickup();
-      popups.push({x:s.x, y:GROUND_Y-140, txt:'ORDER!', t:1.2, c:'#FFC107'});
+      popups.push({x:s.x, y:GROUND_Y-145, txt:`ORDER (${orders.length}/${CAPACITY})`, t:1.3, c:'#FFC107'});
     }
   }
-  for(const s of shopsRT) s.pending = s.pending.filter(o => shiftT - o.born < PATIENCE);
+
+  for(const s of shopsRT){
+    s.pending = s.pending.filter(o => shiftT - o.born < PATIENCE);
+  }
+  const totalPending = shopsRT.reduce((n,s)=>n+s.pending.length,0);
+  if(totalPending < 2 && orders.length === 0){
+    spawnOrder();
+  }
 
   for(let i=orders.length-1; i>=0; i--){
     const o = orders[i];
-    if(Math.abs(P.x - o.target.x) < 55 && Math.abs(P.y - o.target.y) < 14){
+    const nearCustX = Math.abs(P.x - o.target.x) < 65;
+    const nearCustY = Math.abs(P.y - o.target.y) < 45;
+    if(nearCustX && nearCustY){
       const elapsed = shiftT - o.takenAt;
-      const tip = Math.max(20, 120 - Math.floor(elapsed)*2);
-      score += 100 + tip; delivered++;
+      // Tip starts at MAX_TIP_PLN and decreases smoothly over 30s down to 2.00 zł
+      const rawTip = Math.max(2.0, MAX_TIP_PLN - (elapsed / 30) * (MAX_TIP_PLN - 2.0));
+      const tipPLN = +rawTip.toFixed(2);
+      const payoutPLN = +(BASE_PAY_PLN + tipPLN).toFixed(2);
+
+      earningsPLN = +(earningsPLN + payoutPLN).toFixed(2);
+      delivered++;
       sfx.deliver();
-      popups.push({x:o.target.x, y:o.target.y-90, txt:`+${100+tip}  🪙${tip} tip`, t:1.6, c:'#7CFC90'});
+      popups.push({
+        x:o.target.x,
+        y:o.target.y-95,
+        txt:`+${payoutPLN.toFixed(2)} zł  🪙 +${tipPLN.toFixed(2)} zł tip`,
+        t:1.6,
+        c:'#7CFC90'
+      });
       for(let k=0;k<12;k++) spawnParticle(o.target.x, o.target.y-40, o.color, 130);
       orders.splice(i,1);
       spawnOrder();
     }
   }
 }
-let dt_global = STEP;
 
 function spawnParticle(x,y,color,spd,exhaust=false){
   particles.push({ x, y, vx:(Math.random()-0.5)*spd, vy:-Math.random()*spd*0.7-(exhaust?25:10),
@@ -686,29 +738,38 @@ function drawShop(s){
     ctx.fillStyle=o.color; roundRect(mx-14, my-14, 28, 28, 7); ctx.fill();
     ctx.strokeStyle='#fff'; ctx.lineWidth=2; roundRect(mx-14, my-14, 28, 28, 7); ctx.stroke();
     ctx.fillStyle='#fff'; ctx.font='bold 16px Arial'; ctx.fillText('!', mx, my+6);
-    const frac = 1-(shiftT-o.born)/PATIENCE;
+    const frac = Math.max(0, 1-(shiftT-o.born)/PATIENCE);
     ctx.beginPath(); ctx.strokeStyle = frac>0.3?'#7CFC90':'#ff5252'; ctx.lineWidth=3;
     ctx.arc(mx, my, 19, -Math.PI/2, -Math.PI/2 + frac*Math.PI*2); ctx.stroke();
   });
 }
 function drawCustomer(c){
   const y = c.y;
+  const here = orders.filter(o=>o.target===c);
+
+  if(here.length){
+    const pulse = 0.25 + 0.15*Math.sin(shiftT*5);
+    ctx.fillStyle = `rgba(124,252,144,${pulse})`;
+    ctx.fillRect(c.x-52, y-96, 104, 96);
+    ctx.strokeStyle = here[0].color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(c.x-52, y-96, 104, 96);
+  }
+
   ctx.fillStyle='#4a6b8a'; ctx.fillRect(c.x-40, y-84, 80, 84);
   ctx.strokeStyle='#2c4258'; ctx.lineWidth=3; ctx.strokeRect(c.x-40, y-84, 80, 84);
   ctx.fillStyle='#2c4258'; ctx.fillRect(c.x-16, y-52, 32, 52);
   ctx.fillStyle='#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
   ctx.fillText('📦 DROP-OFF', c.x, y-92);
-  const here = orders.filter(o=>o.target===c);
+
   here.forEach((o,i)=>{
-    const bob = Math.sin(shiftT*4+i)*3;
-    ctx.fillStyle=o.color;
-    ctx.beginPath(); ctx.arc(c.x-20+i*20, y-108+bob, 8, 0, 7); ctx.fill();
-    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    const bob = Math.sin(shiftT*4+i)*4;
+    const bx = c.x - (here.length-1)*12 + i*24;
+    const by = y - 114 + bob;
+    ctx.fillStyle = o.color;
+    ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
   });
-  if(here.length){
-    ctx.fillStyle=`rgba(124,252,144,${0.25+0.15*Math.sin(shiftT*5)})`;
-    ctx.fillRect(c.x-45, y-90, 90, 90);
-  }
 }
 function drawParticles(){
   for(const p of particles){
@@ -793,56 +854,81 @@ function drawRider(){
 
 /* ----- Directional indicator toward current objective ----- */
 function drawIndicator(){
-  let target = null, label = '';
+  let target = null, label = '', badgeColor = 'rgba(255,193,7,0.95)';
   if(orders.length){
-    let best = null, bd = 1e9;
+    let bestOrder = null, bd = 1e9;
     for(const o of orders){
       const d = Math.abs(o.target.x - P.x);
-      if(d < bd){ bd = d; best = o.target; }
+      if(d < bd){ bd = d; bestOrder = o; }
     }
-    target = best; label='DROP';
+    if(bestOrder){
+      target = bestOrder.target;
+      label = `DROP (${orders.length}/${CAPACITY})`;
+      badgeColor = bestOrder.color;
+    }
   } else {
     let best = null, bd = 1e9;
     for(const s of shopsRT) if(s.pending.length){
       const d = Math.abs(s.x - P.x);
       if(d < bd){ bd = d; best = s; }
     }
-    target = best; label='PICKUP';
+    target = best;
+    label = 'PICKUP';
   }
   if(!target) return;
+
   const dx = target.x - P.x;
   if(Math.abs(dx) > 90){
     const dir = Math.sign(dx);
-    const ax = P.x + dir*70, ay = P.y - 115 + Math.sin(shiftT*5)*4;
-    ctx.fillStyle='rgba(255,193,7,0.95)';
+    const ax = P.x + dir*72, ay = P.y - 115 + Math.sin(shiftT*5)*4;
+    ctx.fillStyle = badgeColor;
+    ctx.strokeStyle = '#181a20';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(ax+dir*14, ay); ctx.lineTo(ax-dir*6, ay-10); ctx.lineTo(ax-dir*6, ay+10);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle='#222'; ctx.font='bold 10px Arial'; ctx.textAlign='center';
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 3;
+    ctx.font = 'bold 11px Arial';
+    ctx.textAlign = 'center';
+    ctx.strokeText(label, ax, ay-15);
     ctx.fillText(label, ax, ay-15);
   } else {
-    const ax = target.x, ay = target.y - 130 + Math.sin(shiftT*5)*4;
-    ctx.fillStyle='rgba(124,252,144,0.95)';
-    ctx.beginPath(); ctx.arc(ax, ay, 7, 0, 7); ctx.fill();
-    ctx.strokeStyle='#1a7a35'; ctx.lineWidth=2; ctx.stroke();
+    const ax = target.x, ay = target.y - 135 + Math.sin(shiftT*5)*4;
+    ctx.fillStyle = badgeColor;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay + 12);
+    ctx.lineTo(ax - 10, ay - 4);
+    ctx.lineTo(ax + 10, ay - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
 }
 
 /* ---------- [8] HUD ---------- */
-const elScore = document.getElementById('score'),
-      elDel   = document.getElementById('delivered'),
-      elTime  = document.getElementById('shiftTime'),
-      elSlots = document.getElementById('slots');
+const elEarnings = document.getElementById('earnings'),
+      elDel      = document.getElementById('delivered'),
+      elTime     = document.getElementById('shiftTime'),
+      elSlots    = document.getElementById('slots');
 let hudCache = '';
 function updateHUD(){
   const m = Math.floor(shiftT/60), s = Math.floor(shiftT%60).toString().padStart(2,'0');
-  elScore.textContent = score;
+  elEarnings.textContent = formatPLN(earningsPLN);
   elDel.textContent = delivered;
   elTime.textContent = `${m}:${s}`;
   const key = orders.map(o=>o.color).join(',') + '|' + CAPACITY;
   if(key !== hudCache){
     hudCache = key;
     elSlots.innerHTML = '';
+    const lbl = document.createElement('span');
+    lbl.className = 'slot-label';
+    lbl.textContent = `${orders.length}/${CAPACITY}`;
+    elSlots.appendChild(lbl);
     for(let i=0;i<CAPACITY;i++){
       const d = document.createElement('div');
       d.className = 'slot' + (i<orders.length ? ' full':'');
@@ -876,7 +962,7 @@ function frame(t){
   const ft = Math.min((t - last)/1000, 0.1); last = t;
   if(running && !paused){
     acc += ft;
-    while(acc >= STEP){ dt_global = STEP; update(STEP); acc -= STEP; }
+    while(acc >= STEP){ update(STEP); acc -= STEP; }
   }
   render();
 }
