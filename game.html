@@ -2,86 +2,91 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Glovo Rush — Scooter Delivery</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body {
-    width:100%; height:100%; background:#14161c; overflow:hidden;
+    width:100vw; height:100vh; width:100dvw; height:100dvh;
+    background:#14161c; overflow:hidden;
     font-family:'Segoe UI', Arial, sans-serif; user-select:none; -webkit-user-select:none;
     touch-action:none;
   }
-  #wrap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
-  #stage { position:relative; }
-  canvas { display:block; background:#87b5d9; border-radius:6px;
-    box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  #wrap {
+    position:fixed; inset:0; width:100%; height:100%;
+    display:flex; align-items:stretch; justify-content:stretch;
+  }
+  #stage { position:relative; width:100%; height:100%; overflow:hidden; }
+  canvas {
+    display:block; width:100%; height:100%;
+    background:#87b5d9;
+  }
 
   /* ---------- HUD ---------- */
-  #hud { position:absolute; inset:0; pointer-events:none; color:#fff; }
+  #hud { position:absolute; inset:0; pointer-events:none; color:#fff; z-index:4; }
   .panel {
     position:absolute; background:rgba(20,22,30,.72); border:1px solid rgba(255,255,255,.15);
     border-radius:10px; padding:8px 14px; backdrop-filter:blur(3px);
   }
-  #stats { top:12px; left:12px; font-size:14px; line-height:1.5; }
+  #stats { top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); font-size:14px; line-height:1.5; }
   #stats b { color:#FFC107; font-size:18px; }
-  #slots { top:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
+  #slots { top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
   .slot { width:22px; height:22px; border-radius:6px; border:2px dashed rgba(255,255,255,.4); }
   .slot.full { border-style:solid; border-color:#000; box-shadow:0 0 8px rgba(255,193,7,.7); }
-  #btns { top:12px; right:12px; display:flex; gap:8px; pointer-events:auto; }
+  #btns { top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); display:flex; gap:8px; pointer-events:auto; }
   button {
     cursor:pointer; border:none; border-radius:8px; padding:8px 16px; font-weight:700;
     font-size:14px; background:#FFC107; color:#222; transition:transform .08s;
   }
-  button:hover { transform:scale(1.06); }
+  button:hover { transform:scale(1.05); }
   button:active { transform:scale(0.96); }
   button.ghost { background:rgba(255,255,255,.15); color:#fff; }
-  #hint { bottom:10px; left:50%; transform:translateX(-50%); font-size:12px; opacity:.75; white-space:nowrap; }
+  #hint { bottom:max(10px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); font-size:12px; opacity:.75; white-space:nowrap; }
 
   /* ---------- Touch Controls ---------- */
   #touchControls {
-    display:none; position:absolute; inset:0; pointer-events:none; z-index:5;
+    display:none; position:absolute; inset:0; pointer-events:none; z-index:6;
   }
   .touch-group {
-    position:absolute; bottom:18px; display:flex; gap:14px; pointer-events:auto;
+    position:absolute; bottom:max(18px, env(safe-area-inset-bottom)); display:flex; gap:14px; pointer-events:auto;
   }
-  .touch-left { left:18px; }
-  .touch-right { right:18px; }
+  .touch-left { left:max(18px, env(safe-area-inset-left)); }
+  .touch-right { right:max(18px, env(safe-area-inset-right)); }
   .tbtn {
     width:68px; height:68px; border-radius:18px;
-    background:rgba(20,22,30,.62); border:2px solid rgba(255,255,255,.28);
+    background:rgba(20,22,30,.65); border:2px solid rgba(255,255,255,.3);
     color:#fff; font-size:26px; font-weight:800;
     display:flex; align-items:center; justify-content:center;
     backdrop-filter:blur(4px); touch-action:none;
   }
   .tbtn.active {
-    background:rgba(255,193,7,.85); border-color:#FFC107; color:#181a20;
+    background:rgba(255,193,7,.9); border-color:#FFC107; color:#181a20;
     transform:scale(0.94);
   }
   .tbtn.jump-btn {
-    width:86px; height:68px; font-size:16px; letter-spacing:.5px;
-    background:rgba(255,193,7,.28); border-color:rgba(255,193,7,.65); color:#FFC107;
+    width:88px; height:68px; font-size:16px; letter-spacing:.5px;
+    background:rgba(255,193,7,.3); border-color:rgba(255,193,7,.7); color:#FFC107;
   }
   .tbtn.jump-btn.active {
     background:#FFC107; color:#181a20;
   }
 
-  /* Show touch controls on touch devices or narrow screens */
   @media (pointer: coarse), (max-width: 820px) {
     #touchControls { display:block; }
     #hint { display:none; }
     .panel { padding:6px 10px; border-radius:8px; }
-    #stats { top:8px; left:8px; font-size:12px; line-height:1.35; }
+    #stats { top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); font-size:12px; line-height:1.35; }
     #stats b { font-size:15px; }
-    #slots { top:8px; left:auto; right:8px; transform:none; gap:5px; }
+    #slots { top:54px; left:max(8px, env(safe-area-inset-left)); transform:none; gap:5px; }
     .slot { width:16px; height:16px; border-radius:4px; }
-    #btns { top:auto; bottom:96px; right:18px; gap:6px; }
+    #btns { top:max(8px, env(safe-area-inset-top)); right:max(8px, env(safe-area-inset-right)); gap:6px; }
     #btns button { padding:6px 10px; font-size:12px; }
   }
   @media (max-height: 440px) and (pointer: coarse) {
+    #slots { top:max(8px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); }
     .tbtn { width:56px; height:56px; font-size:22px; border-radius:14px; }
     .tbtn.jump-btn { width:72px; height:56px; font-size:14px; }
-    .touch-group { bottom:10px; gap:10px; }
-    #btns { bottom:74px; }
+    .touch-group { bottom:max(10px, env(safe-area-inset-bottom)); gap:10px; }
   }
 
   /* ---------- Screens ---------- */
@@ -100,7 +105,7 @@
 </head>
 <body>
 <div id="wrap"><div id="stage">
-  <canvas id="c" width="960" height="540"></canvas>
+  <canvas id="c"></canvas>
 
   <div id="hud">
     <div class="panel" id="stats">
@@ -115,7 +120,6 @@
     <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause</div>
   </div>
 
-  <!-- On-screen mobile / touch controls -->
   <div id="touchControls" aria-hidden="true">
     <div class="touch-group touch-left">
       <div class="tbtn" id="btnLeft">←</div>
@@ -142,15 +146,69 @@
 <script>
 "use strict";
 
-/* ---------- [1] Setup & responsive scaling ---------- */
-const W = 960, H = 540;
+/* ---------- [1] Setup & full-screen dynamic sizing ---------- */
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
-function fitCanvas(){
-  const s = Math.min(innerWidth / W, innerHeight / H) * 0.98;
-  cvs.style.width  = (W * s) + 'px';
-  cvs.style.height = (H * s) + 'px';
+const BASE_H = 540;
+let W = 960, H = BASE_H;
+let GROUND_Y = 460;
+const WORLD_W = 6400;
+
+// Relative platform/customer offsets above GROUND_Y so resize works at any aspect ratio
+const PLAT_SPECS = [
+  {x:600,  dy:110, w:170}, {x:900,  dy:192, w:150},
+  {x:1900, dy:110, w:200}, {x:2300, dy:198, w:170},
+  {x:3400, dy:116, w:180}, {x:3800, dy:208, w:160},
+  {x:5000, dy:110, w:180}, {x:5400, dy:198, w:170},
+];
+const MOVER_SPEC = {x:2600, baseX:2600, dy:82, w:120, range:130, speed:0.9, dx:0, y:378};
+const CUSTOMER_SPECS = [
+  {x:960,  dy:192},
+  {x:2370, dy:198},
+  {x:2880, dy:0},
+  {x:3860, dy:208},
+  {x:5460, dy:198},
+  {x:6150, dy:0},
+];
+
+let plats = [];
+let mover = { ...MOVER_SPEC };
+let customers = [];
+
+function rebuildLevelHeights(){
+  GROUND_Y = H - 80;
+  plats = PLAT_SPECS.map(p => ({ x: p.x, y: GROUND_Y - p.dy, w: p.w }));
+  mover.y = GROUND_Y - MOVER_SPEC.dy;
+  customers = CUSTOMER_SPECS.map(c => ({ x: c.x, y: GROUND_Y - c.dy }));
 }
-addEventListener('resize', fitCanvas); fitCanvas();
+
+function fitCanvas(){
+  const vw = Math.max(320, innerWidth);
+  const vh = Math.max(240, innerHeight);
+  const prevGround = GROUND_Y;
+
+  // Keep a logical height around 540–720 on tall screens so platforms stay reachable
+  const logicalH = vh > vw ? Math.min(720, Math.max(BASE_H, Math.round((vh / vw) * 440))) : BASE_H;
+  const logicalW = Math.max(480, Math.round((vw / vh) * logicalH));
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = logicalW;
+  H = logicalH;
+  cvs.width = Math.round(W * dpr);
+  cvs.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  rebuildLevelHeights();
+
+  // Keep player grounded or shift Y proportionally if already running
+  if (typeof P !== 'undefined' && P.y !== undefined) {
+    if (P.onGround) {
+      P.y = P.standOn ? mover.y : (P.y === prevGround ? GROUND_Y : P.y + (GROUND_Y - prevGround));
+    } else {
+      P.y += (GROUND_Y - prevGround);
+    }
+    P.prevY = P.y;
+  }
+}
 
 /* ---------- [1.5] Sprite Sheet Loader & White-Background Remover ---------- */
 let spriteSheet = null;
@@ -318,33 +376,14 @@ const left  = () => keys['a'] || keys['arrowleft'] || touchState.left;
 const right = () => keys['d'] || keys['arrowright'] || touchState.right;
 
 /* ---------- [4] Level data ---------- */
-const GROUND_Y = 460;
-const WORLD_W  = 6400;
-
 const grounds = [
   {x:-200, w:1700},
   {x:1650, w:1350},
   {x:3150, w:1450},
   {x:4750, w:1650},
 ];
-const plats = [
-  {x:600,  y:350, w:170}, {x:900,  y:268, w:150},
-  {x:1900, y:350, w:200}, {x:2300, y:262, w:170},
-  {x:3400, y:344, w:180}, {x:3800, y:252, w:160},
-  {x:5000, y:350, w:180}, {x:5400, y:262, w:170},
-];
-const mover = {x:2600, baseX:2600, y:378, w:120, range:130, speed:0.9, dx:0};
 const pads = [ {x:1180, w:110}, {x:4180, w:110} ];
-
 const shops = [280, 1950, 3550, 5050].map(x => ({x, pending:[]}));
-const customers = [
-  {x:960,  y:268},
-  {x:2370, y:262},
-  {x:2880, y:GROUND_Y},
-  {x:3860, y:252},
-  {x:5460, y:262},
-  {x:6150, y:GROUND_Y},
-];
 const ORDER_COLORS = ['#e74c3c','#3498db','#9b59b6','#1abc9c','#e67e22','#f06292'];
 
 function genLayer(seed, count, minH, maxH, colors){
@@ -371,6 +410,7 @@ let score, delivered, shiftT, camX, running=false, paused=false;
 let orderTimer, exhaustTimer, cp;
 
 function resetGame(){
+  rebuildLevelHeights();
   Object.assign(P, {
     x:150, y:GROUND_Y, vx:0, vy:0, facing:1, onGround:true, standOn:null,
     animT:0, coyote:0, jumpBuf:0, landT:0, prevY:GROUND_Y, accelerating:false
@@ -471,8 +511,9 @@ function update(dt){
   updateParticles(dt);
   updateHUD();
 
+  const maxCam = Math.max(0, WORLD_W - W);
   const target = P.x - W*0.42;
-  camX += (Math.max(0, Math.min(WORLD_W - W, target)) - camX) * Math.min(1, 8*dt);
+  camX += (Math.max(0, Math.min(maxCam, target)) - camX) * Math.min(1, 8*dt);
 }
 
 function updateOrders(){
@@ -499,7 +540,7 @@ function updateOrders(){
 
   for(let i=orders.length-1; i>=0; i--){
     const o = orders[i];
-    if(Math.abs(P.x - o.target.x) < 55 && Math.abs(P.y - o.target.y) < 12){
+    if(Math.abs(P.x - o.target.x) < 55 && Math.abs(P.y - o.target.y) < 14){
       const elapsed = shiftT - o.takenAt;
       const tip = Math.max(20, 120 - Math.floor(elapsed)*2);
       score += 100 + tip; delivered++;
@@ -534,8 +575,8 @@ function updateParticles(dt){
 function render(){
   ctx.clearRect(0,0,W,H);
   drawSky();
-  drawParallax(bldFar, 0.15, 330);
-  drawParallax(bldNear, 0.4, 400);
+  drawParallax(bldFar, 0.15, GROUND_Y - 130);
+  drawParallax(bldNear, 0.4, GROUND_Y - 60);
   ctx.save();
   ctx.translate(-camX, 0);
   drawStreetProps();
@@ -549,14 +590,14 @@ function render(){
 
 function drawSky(){
   const g = ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#a8cfe8'); g.addColorStop(0.7,'#d9e8f2'); g.addColorStop(1,'#efe6d8');
+  g.addColorStop(0,'#9ec8e6'); g.addColorStop(0.72,'#d9e8f2'); g.addColorStop(1,'#efe6d8');
   ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
   ctx.fillStyle = 'rgba(255,244,200,0.9)';
   ctx.beginPath(); ctx.arc(W-110, 80, 38, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
   const co = (camX*0.05)%400;
   for(let i=0;i<5;i++){
-    const cx = ((i*260 - co) % (W+300)) - 150, cy = 55+ (i%3)*38;
+    const cx = ((i*260 - co) % (W+300)) - 150, cy = 55 + (i%3)*38;
     ctx.beginPath();
     ctx.ellipse(cx,cy,46,15,0,0,7); ctx.ellipse(cx+30,cy-8,30,13,0,0,7); ctx.fill();
   }
@@ -567,13 +608,14 @@ function drawParallax(layer, factor, baseY){
     for(const rep of [0, 2200, -2200]){
       const x = b.x - off + rep;
       if(x + b.w < -50 || x > W+50) continue;
+      const topY = baseY - b.h;
       ctx.fillStyle = b.c;
-      ctx.fillRect(x, baseY - b.h + (H-baseY) , b.w, b.h + (H-baseY));
+      ctx.fillRect(x, topY, b.w, GROUND_Y - topY);
       if(b.win){
         ctx.fillStyle = 'rgba(255,240,180,0.35)';
-        for(let wy=baseY-b.h+18; wy<baseY-14; wy+=26)
+        for(let wy=topY+18; wy<GROUND_Y-18; wy+=26)
           for(let wx=x+10; wx<x+b.w-12; wx+=22)
-            ctx.fillRect(wx, wy + (H-baseY), 10, 13);
+            ctx.fillRect(wx, wy, 10, 13);
       }
     }
   }
@@ -598,7 +640,7 @@ function drawWorld(){
     ctx.fillStyle='#54585f'; ctx.fillRect(g.x, GROUND_Y, g.w, H-GROUND_Y);
     ctx.fillStyle='#7d838c'; ctx.fillRect(g.x, GROUND_Y, g.w, 10);
     ctx.fillStyle='#e8e4d8';
-    for(let x=g.x+20; x<g.x+g.w-30; x+=70) ctx.fillRect(x, GROUND_Y+42, 36, 6);
+    for(let x=g.x+20; x<g.x+g.w-30; x+=70) ctx.fillRect(x, GROUND_Y+36, 36, 6);
     ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=3;
     ctx.strokeRect(g.x, GROUND_Y, g.w, H-GROUND_Y);
   }
@@ -823,6 +865,10 @@ document.getElementById('startBtn').onclick = () => {
   document.getElementById('startScreen').style.display = 'none';
   resetGame();
 };
+
+addEventListener('resize', fitCanvas);
+addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
+fitCanvas();
 
 let last = performance.now(), acc = 0;
 function frame(t){
