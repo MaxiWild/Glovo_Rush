@@ -32,8 +32,8 @@
   #stats b { color:#FFC107; font-size:18px; }
   #slots { top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
   .slot-label { font-size:12px; font-weight:700; opacity:.85; margin-right:2px; }
-  .slot { width:22px; height:22px; border-radius:6px; border:2px dashed rgba(255,255,255,.4); transition:transform .15s; }
-  .slot.full { border-style:solid; border-color:#000; box-shadow:0 0 8px rgba(255,193,7,.7); transform:scale(1.05); }
+  .slot { width:22px; height:22px; border-radius:6px; border:2px dashed rgba(124,252,144,.65); background:rgba(124,252,144,.10); transition:transform .15s; }
+  .slot.full { border-style:solid; border-color:#7CFC90; box-shadow:0 0 8px rgba(124,252,144,.75); transform:scale(1.05); }
   #btns { top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); display:flex; gap:8px; pointer-events:auto; }
   button {
     cursor:pointer; border:none; border-radius:8px; padding:8px 16px; font-weight:700;
@@ -93,14 +93,26 @@
   /* ---------- Screens ---------- */
   .screen {
     position:absolute; inset:0; display:flex; flex-direction:column; gap:14px;
-    align-items:center; justify-content:center; background:rgba(12,14,20,.86);
+    align-items:center; justify-content:center; background:rgba(12,14,20,.88);
     color:#fff; text-align:center; pointer-events:auto; padding:20px; overflow-y:auto;
     touch-action:pan-y; z-index:20;
   }
   .screen h1 { font-size:clamp(28px, 6vw, 44px); color:#FFC107; text-shadow:0 4px 0 #b8860b; letter-spacing:1px; }
   .screen p { max-width:460px; line-height:1.55; font-size:clamp(13px, 2.5vw, 15px); opacity:.9; }
   .screen .keys { font-size:12px; opacity:.75; max-width:480px; }
-  #pauseScreen, #endScreen { display:none; }
+  .result-card {
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16);
+    border-radius:14px; padding:16px 24px; min-width:min(360px, 90vw);
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .rate-highlight {
+    font-size:clamp(24px, 5vw, 34px); font-weight:800; color:#7CFC90;
+  }
+  .result-sub { font-size:14px; opacity:.88; line-height:1.5; }
+  #pauseScreen, #endScreen, #countdownScreen { display:none; }
+  #countdownScreen { z-index:30; background:rgba(8,10,16,.72); pointer-events:none; }
+  #countdownNumber { font-size:clamp(88px,22vw,160px); line-height:1; font-weight:900; color:#FFC107; text-shadow:0 7px 0 #9b6b00, 0 0 28px rgba(255,193,7,.35); }
+  #countdownCaption { font-size:clamp(15px,3vw,22px); font-weight:800; letter-spacing:4px; }
   kbd { background:#333; border:1px solid #555; border-radius:4px; padding:1px 6px; font-size:12px; }
 </style>
 </head>
@@ -111,7 +123,7 @@
   <div id="hud">
     <div class="panel" id="stats">
       Earned <b id="earnings">0.00 zł</b><br>
-      Delivered: <span id="delivered">0</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span>
+      Delivered: <span id="delivered">0/10</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span>
     </div>
     <div class="panel" id="slots"></div>
     <div class="panel" id="btns">
@@ -133,16 +145,45 @@
 
   <div class="screen" id="startScreen">
     <h1>🛵 GLOVO RUSH</h1>
-    <p>Grab orders from shops around the city, then race them to customers before the timers run out. Faster drops = bigger tips in PLN. Watch the gaps, hit the boost pads, and keep the shift going!</p>
+    <p>Deliver 10 orders across the city as fast as you can! Your final result is measured in PLN earned per hour.</p>
     <button id="startBtn" style="font-size:18px; padding:12px 28px;">Start Delivery</button>
     <div class="keys">Touch: <kbd>←</kbd>/<kbd>→</kbd> ride · <kbd>JUMP</kbd> jump &nbsp;|&nbsp; PC: <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> move · <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump · <kbd>R</kbd> restart · <kbd>P</kbd> pause</div>
+  </div>
+
+  <div class="screen" id="countdownScreen" aria-live="assertive">
+    <div id="countdownNumber">3</div>
+    <div id="countdownCaption">GET READY!</div>
   </div>
 
   <div class="screen" id="pauseScreen">
     <h1>Paused</h1>
     <button id="resumeBtn">Resume</button>
   </div>
-</div></div>
+
+  <div class="screen" id="endScreen">
+  <h1>🏁 SHIFT COMPLETE</h1>
+  <div class="result-card">
+    <div style="font-size:14px; opacity:.8;">TIME TO COMPLETE 10 ORDERS</div>
+    <div class="rate-highlight" id="completionTime"
+         style="font-size:clamp(48px,10vw,68px); color:#FFC107;">
+      00:00
+    </div>
+    <div class="result-sub" id="endSummary">
+      Delivered: 10/10
+    </div>
+    <div style="height:1px;background:rgba(255,255,255,.2);margin:5px 0;"></div>
+    <div class="result-sub">
+      Total earned: <b id="finalEarnings">0.00 zł</b>
+    </div>
+    <div class="result-sub">
+      Average per order: <b id="averageEarnings">0.00 zł</b>
+    </div>
+  </div>
+  <button id="playAgainBtn"
+          style="font-size:17px;padding:12px 26px;">
+    Play Again
+  </button>
+</div>
 
 <script>
 "use strict";
@@ -155,11 +196,19 @@ let GROUND_Y = 460;
 const WORLD_W = 6400;
 
 const PLAT_SPECS = [
-  {x:600,  dy:110, w:170}, {x:900,  dy:192, w:150},
-  {x:1900, dy:110, w:200}, {x:2300, dy:198, w:170},
-  {x:3400, dy:116, w:180}, {x:3800, dy:208, w:160},
-  {x:5000, dy:110, w:180}, {x:5400, dy:198, w:170},
+  {x:600,  dy:110, w:170},
+  {x:900,  dy:192, w:150},
+
+  {x:2050, dy:110, w:180}, // було 1900
+  {x:2300, dy:198, w:170},
+
+  {x:3250, dy:116, w:180}, // було 3400
+  {x:3800, dy:208, w:160},
+
+  {x:5200, dy:110, w:180}, // було 5000
+  {x:5400, dy:198, w:170},
 ];
+
 const MOVER_SPEC = {x:2600, baseX:2600, dy:82, w:120, range:130, speed:0.9, dx:0, y:378};
 const CUSTOMER_SPECS = [
   {x:960,  dy:192},
@@ -312,11 +361,28 @@ function tone(freq, dur, type='square', vol=0.12, slide=0){
   g.gain.exponentialRampToValueAtTime(0.001, t+dur);
   o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+0.02);
 }
+// MP3-файли мають лежати в тій самій папці, що й HTML.
+const pickupMp3 = new Audio('opa_zakaz.mp3');
+pickupMp3.preload = 'auto';
+const startMp3 = new Audio('do_pracy_wszystko.mp3');
+startMp3.preload = 'auto';
+const noOrdersMp3 = new Audio('nu_ego_nahuj.mp3');
+noOrdersMp3.preload = 'auto';
+let noOrdersSoundPlayed = false;
+function playMp3(audio){
+  try {
+    audio.pause();
+    audio.currentTime = 0;
+    const result = audio.play();
+    if(result && typeof result.catch === 'function') result.catch(err => console.warn('Не вдалося відтворити MP3:', err));
+  } catch(err) { console.warn('Помилка відтворення MP3:', err); }
+}
 const sfx = {
   jump:   () => tone(300, .18, 'square', .10, +260),
   land:   () => tone(120, .12, 'triangle', .16, -60),
-  pickup: () => { tone(520,.09,'square',.10); setTimeout(()=>tone(780,.12,'square',.10),90); },
+  pickup: () => playMp3(pickupMp3),
   deliver:() => { tone(660,.10,'square',.11); setTimeout(()=>tone(880,.10,'square',.11),100); setTimeout(()=>tone(1100,.16,'square',.11),200); },
+  finish: () => { tone(523,.12,'triangle',.14); setTimeout(()=>tone(659,.12,'triangle',.14),120); setTimeout(()=>tone(784,.14,'triangle',.14),240); setTimeout(()=>tone(1046,.28,'triangle',.16),380); },
   boost:  () => tone(200, .3, 'sawtooth', .08, +700),
   fall:   () => tone(400, .4, 'sawtooth', .10, -350),
 };
@@ -332,7 +398,7 @@ addEventListener('keydown', e => {
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
   if(!keys[k] && (k==='w'||k==='arrowup'||k===' ')) P.jumpBuf = JUMP_BUFFER;
   keys[k] = true;
-  if(k==='r') resetGame();
+  if(k==='r') startGameCountdown();
   if(k==='p' && running) togglePause();
 });
 addEventListener('keyup', e => {
@@ -404,7 +470,8 @@ const bldNear = genLayer(9876, 14, 160, 330, ['#5d7f9e','#6b8aa8','#527492','#75
 const STEP = 1/60, GRAV = 1500, JUMP_V = 650, MAX_SPD = 340,
       ACCEL = 900, BRAKE = 1500, FRICTION = 650, AIR_ACCEL = 520,
       COYOTE = 0.10, JUMP_BUFFER = 0.12, CAPACITY = 3, PATIENCE = 90,
-      BASE_PAY_PLN = 15.0, MAX_TIP_PLN = 12.0, FALL_PENALTY_PLN = 5.0;
+      GOAL_DELIVERIES = 10,
+      BASE_PAY_PLN = 7.5, MAX_TIP_PLN = 6.0, FALL_PENALTY_PLN = 2.5;
 
 const P = {};
 let shopsRT = [], orders = [], particles = [], popups = [];
@@ -415,53 +482,111 @@ function formatPLN(val){
   return `${val.toFixed(2)} zł`;
 }
 
+function formatTime(sec){
+  const m = Math.floor(sec/60), s = Math.floor(sec%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+function clearTouchButtons(){
+  touchState.left = false;
+  touchState.right = false;
+  touchState.jump = false;
+  document.getElementById('btnLeft')?.classList.remove('active');
+  document.getElementById('btnRight')?.classList.remove('active');
+  document.getElementById('btnJump')?.classList.remove('active');
+}
+
+
+function finishShift(){
+  running = false;
+  paused = false;
+  clearTouchButtons();
+
+  // Час виконання всіх 10 замовлень
+  document.getElementById('completionTime').textContent =
+    formatTime(shiftT);
+
+  document.getElementById('endSummary').textContent =
+    `Successfully delivered ${delivered}/${GOAL_DELIVERIES} orders`;
+
+  document.getElementById('finalEarnings').textContent =
+    formatPLN(earningsPLN);
+
+  document.getElementById('averageEarnings').textContent =
+    formatPLN(earningsPLN / delivered);
+
+  document.getElementById('pauseScreen').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'flex';
+
+  sfx.finish();
+  updateHUD();
+}
+
 function resetGame(){
+  orderTimer = 8;
   rebuildLevelHeights();
+  clearTouchButtons();
   Object.assign(P, {
     x:150, y:GROUND_Y, vx:0, vy:0, facing:1, onGround:true, standOn:null,
     animT:0, coyote:0, jumpBuf:0, landT:0, prevY:GROUND_Y, accelerating:false
   });
   shopsRT = shops.map(s => ({...s, pending:[]}));
   orders = []; particles = []; popups = [];
-  earningsPLN = 0; delivered = 0; shiftT = 0; camX = 0; orderTimer = 1.5; exhaustTimer = 0;
+  earningsPLN = 0; delivered = 0; shiftT = 0; camX = 0; orderTimer = 8; exhaustTimer = 0;
   cp = {x:150, y:GROUND_Y};
-  shopsRT[0].pending.push({ born: 0, color: ORDER_COLORS[0] });
-  for(let i=0;i<3;i++) spawnOrder();
+  shopsRT[0].pending.push({
+  born: 0,
+  color: ORDER_COLORS[0]
+});
+
+spawnOrder();
   paused = false; running = true;
   document.getElementById('pauseScreen').style.display='none';
+  document.getElementById('endScreen').style.display='none';
   updateHUD();
 }
 
 function spawnOrder(){
-  const totalPending = shopsRT.reduce((n,s)=>n+s.pending.length,0);
-  if(totalPending >= 7) return;
-  const candidates = shopsRT.filter(s => s.pending.length < 2);
-  if(!candidates.length) return;
+  const totalPending = shopsRT.reduce(
+    (n, s) => n + s.pending.length, 0
+  );
+
+  const totalOutstanding = totalPending + orders.length;
+
+  if(totalOutstanding >= 5) return false;
+
+  const candidates = shopsRT.filter(s =>
+    s.pending.length < 2 &&
+    Math.abs(P.x - s.x) > 250
+  );
+
+  if(!candidates.length) return false;
+
   const s = candidates[(Math.random()*candidates.length)|0];
-  s.pending.push({ born: shiftT, color: ORDER_COLORS[(Math.random()*ORDER_COLORS.length)|0] });
+
+  s.pending.push({
+    born: shiftT,
+    color: ORDER_COLORS[(Math.random()*ORDER_COLORS.length)|0]
+  });
+
+  return true;
 }
 
 function pickCustomerForShop(shopX){
   const targeted = new Set(orders.map(o => o.target));
 
-  let pool = customers.filter(c => {
+  const pool = customers.filter(c => {
     const dist = Math.abs(c.x - shopX);
-    return !targeted.has(c) && dist >= 650 && dist <= 2700;
+
+    return !targeted.has(c) &&
+           dist >= 600 &&
+           dist <= 2700;
   });
 
-  if(!pool.length){
-    pool = customers.filter(c => !targeted.has(c) && Math.abs(c.x - shopX) >= 600);
-  }
-
-  if(!pool.length){
-    pool = customers.filter(c => Math.abs(c.x - shopX) >= 600);
-  }
-
-  if(!pool.length) pool = customers;
+  if(!pool.length) return null;
 
   return pool[(Math.random()*pool.length)|0];
 }
-
 /* ---------- [6] Physics & gameplay update ---------- */
 function update(dt){
   shiftT += dt;
@@ -542,6 +667,7 @@ function update(dt){
   }
 
   updateOrders(dt);
+  if(!running) return;
   updateParticles(dt);
   updateHUD();
 
@@ -551,58 +677,102 @@ function update(dt){
 }
 
 function updateOrders(dt){
-  orderTimer -= dt;
-  if(orderTimer <= 0){
-    orderTimer = 3.2;
-    spawnOrder();
-  }
 
+  // 1. Забираємо замовлення
   for(const s of shopsRT){
+
     const nearShopX = Math.abs(P.x - s.x) < 62;
     const nearGroundY = Math.abs(P.y - GROUND_Y) < 42;
-    if(nearShopX && nearGroundY && orders.length < CAPACITY && s.pending.length){
+
+    if(nearShopX && nearGroundY &&
+       orders.length < CAPACITY && s.pending.length){
+
+      const target = pickCustomerForShop(s.x);
+
+      if(!target) continue;
+
       const o = s.pending.shift();
-      o.target = pickCustomerForShop(s.x);
+
+      o.target = target;
       o.takenAt = shiftT;
+
       orders.push(o);
+
+      orderTimer = 8;
+
       sfx.pickup();
-      popups.push({x:s.x, y:GROUND_Y-145, txt:`ORDER (${orders.length}/${CAPACITY})`, t:1.3, c:'#FFC107'});
-    }
-  }
 
-  for(const s of shopsRT){
-    s.pending = s.pending.filter(o => shiftT - o.born < PATIENCE);
-  }
-  const totalPending = shopsRT.reduce((n,s)=>n+s.pending.length,0);
-  if(totalPending < 2 && orders.length === 0){
-    spawnOrder();
-  }
-
-  for(let i=orders.length-1; i>=0; i--){
-    const o = orders[i];
-    const nearCustX = Math.abs(P.x - o.target.x) < 65;
-    const nearCustY = Math.abs(P.y - o.target.y) < 45;
-    if(nearCustX && nearCustY){
-      const elapsed = shiftT - o.takenAt;
-      // Tip starts at MAX_TIP_PLN and decreases smoothly over 30s down to 2.00 zł
-      const rawTip = Math.max(2.0, MAX_TIP_PLN - (elapsed / 30) * (MAX_TIP_PLN - 2.0));
-      const tipPLN = +rawTip.toFixed(2);
-      const payoutPLN = +(BASE_PAY_PLN + tipPLN).toFixed(2);
-
-      earningsPLN = +(earningsPLN + payoutPLN).toFixed(2);
-      delivered++;
-      sfx.deliver();
       popups.push({
-        x:o.target.x,
-        y:o.target.y-95,
-        txt:`+${payoutPLN.toFixed(2)} zł  🪙 +${tipPLN.toFixed(2)} zł tip`,
-        t:1.6,
-        c:'#7CFC90'
+        x:s.x,
+        y:GROUND_Y-145,
+        txt:`ORDER (${orders.length}/${CAPACITY})`,
+        t:1.3,
+        c:'#FFC107'
       });
-      for(let k=0;k<12;k++) spawnParticle(o.target.x, o.target.y-40, o.color, 130);
-      orders.splice(i,1);
-      spawnOrder();
     }
+  }
+
+  // 2. Видаляємо прострочені замовлення
+  for(const s of shopsRT){
+    s.pending = s.pending.filter(
+      o => shiftT - o.born < PATIENCE
+    );
+  }
+
+  // 3. Обробка доставки
+  for(let i = orders.length - 1; i >= 0; i--){
+    const order = orders[i];
+    const target = order.target;
+
+    // Доставку можна виконати, коли гравець поруч із клієнтом
+    // і перебуває приблизно на тій самій висоті.
+    const nearCustomer = Math.abs(P.x - target.x) < 62;
+    const sameHeight = Math.abs(P.y - target.y) < 48;
+
+    if(nearCustomer && sameHeight){
+      const elapsed = Math.max(0, shiftT - order.takenAt);
+      const tip = MAX_TIP_PLN * Math.max(0, 1 - elapsed / PATIENCE);
+      const payment = +(BASE_PAY_PLN + tip).toFixed(2);
+
+      earningsPLN = +(earningsPLN + payment).toFixed(2);
+      delivered++;
+
+      popups.push({
+        x: target.x,
+        y: target.y - 145,
+        txt: `+${payment.toFixed(2)} zł`,
+        t: 1.6,
+        c: '#7CFC90'
+      });
+
+      orders.splice(i, 1);
+      sfx.deliver();
+
+      if(delivered >= GOAL_DELIVERIES){
+        delivered = GOAL_DELIVERIES;
+        finishShift();
+        return;
+      }
+    }
+  }
+
+  // Звук один раз, коли на мапі зовсім не залишилося замовлень.
+  const noOrdersAvailable = orders.length === 0 && shopsRT.every(s => s.pending.length === 0);
+  if(noOrdersAvailable && !noOrdersSoundPlayed){
+    playMp3(noOrdersMp3);
+    noOrdersSoundPlayed = true;
+  } else if(!noOrdersAvailable){
+    noOrdersSoundPlayed = false;
+  }
+
+  // 4. Генерація наступного замовлення
+  if(!running) return;
+
+  orderTimer -= dt;
+
+  if(orderTimer <= 0){
+    const spawned = spawnOrder();
+    orderTimer = spawned ? 8 : 3;
   }
 }
 
@@ -673,9 +843,16 @@ function drawParallax(layer, factor, baseY){
   }
 }
 function drawStreetProps(){
+  // Координати декорацій прив'язані до світу, а не до камери.
+  // Тому під час прокручування сцени ліхтарі не змінюють позицію.
   for(const g of grounds){
-    for(let x = Math.max(g.x+80, Math.floor(camX/300)*300); x < Math.min(g.x+g.w-40, camX+W+100); x += 300){
-      if((x/300)%2 < 1){
+    let index = 0;
+    for(let x = g.x + 80; x < g.x + g.w - 40; x += 300, index++){
+      // Малюємо лише те, що потрапляє у видиму область,
+      // але самі координати завжди залишаються незмінними.
+      if(x + 45 < camX - 50 || x - 45 > camX + W + 50) continue;
+
+      if(index % 2 === 0){
         ctx.fillStyle='#3a3f47'; ctx.fillRect(x-3, GROUND_Y-110, 6, 110);
         ctx.fillRect(x-3, GROUND_Y-110, 34, 6);
         ctx.fillStyle='#ffe9a0'; ctx.beginPath(); ctx.ellipse(x+28, GROUND_Y-100, 9, 6, 0,0,7); ctx.fill();
@@ -734,12 +911,13 @@ function drawShop(s){
   ctx.fillText('🍔 PICKUP', s.x, y-158);
   s.pending.forEach((o,i)=>{
     const bob = Math.sin(shiftT*3 + i)*5;
-    const mx = s.x - 22 + i*44, my = y - 195 + bob;
-    ctx.fillStyle=o.color; roundRect(mx-14, my-14, 28, 28, 7); ctx.fill();
+    // Значки замовлень завжди жовті та розташовані симетрично відносно центру ресторану.
+    const mx = s.x + (i - (s.pending.length - 1) / 2) * 44, my = y - 195 + bob;
+    ctx.fillStyle='#FFC107'; roundRect(mx-14, my-14, 28, 28, 7); ctx.fill();
     ctx.strokeStyle='#fff'; ctx.lineWidth=2; roundRect(mx-14, my-14, 28, 28, 7); ctx.stroke();
-    ctx.fillStyle='#fff'; ctx.font='bold 16px Arial'; ctx.fillText('!', mx, my+6);
+    ctx.fillStyle='#3b2b00'; ctx.font='bold 16px Arial'; ctx.textAlign='center'; ctx.fillText('!', mx, my+6);
     const frac = Math.max(0, 1-(shiftT-o.born)/PATIENCE);
-    ctx.beginPath(); ctx.strokeStyle = frac>0.3?'#7CFC90':'#ff5252'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.strokeStyle='#FFC107'; ctx.lineWidth=3;
     ctx.arc(mx, my, 19, -Math.PI/2, -Math.PI/2 + frac*Math.PI*2); ctx.stroke();
   });
 }
@@ -751,7 +929,7 @@ function drawCustomer(c){
     const pulse = 0.25 + 0.15*Math.sin(shiftT*5);
     ctx.fillStyle = `rgba(124,252,144,${pulse})`;
     ctx.fillRect(c.x-52, y-96, 104, 96);
-    ctx.strokeStyle = here[0].color;
+    ctx.strokeStyle = '#7CFC90';
     ctx.lineWidth = 3;
     ctx.strokeRect(c.x-52, y-96, 104, 96);
   }
@@ -766,7 +944,7 @@ function drawCustomer(c){
     const bob = Math.sin(shiftT*4+i)*4;
     const bx = c.x - (here.length-1)*12 + i*24;
     const by = y - 114 + bob;
-    ctx.fillStyle = o.color;
+    ctx.fillStyle = '#7CFC90';
     ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI*2); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
   });
@@ -852,61 +1030,102 @@ function drawRider(){
   ctx.restore();
 }
 
-/* ----- Directional indicator toward current objective ----- */
+/* ----- Directional indicators for all active objectives ----- */
 function drawIndicator(){
-  let target = null, label = '', badgeColor = 'rgba(255,193,7,0.95)';
-  if(orders.length){
-    let bestOrder = null, bd = 1e9;
-    for(const o of orders){
-      const d = Math.abs(o.target.x - P.x);
-      if(d < bd){ bd = d; bestOrder = o; }
-    }
-    if(bestOrder){
-      target = bestOrder.target;
-      label = `DROP (${orders.length}/${CAPACITY})`;
-      badgeColor = bestOrder.color;
-    }
-  } else {
-    let best = null, bd = 1e9;
-    for(const s of shopsRT) if(s.pending.length){
-      const d = Math.abs(s.x - P.x);
-      if(d < bd){ bd = d; best = s; }
-    }
-    target = best;
-    label = 'PICKUP';
-  }
-  if(!target) return;
+  const objectives = [];
 
-  const dx = target.x - P.x;
-  if(Math.abs(dx) > 90){
-    const dir = Math.sign(dx);
-    const ax = P.x + dir*72, ay = P.y - 115 + Math.sin(shiftT*5)*4;
-    ctx.fillStyle = badgeColor;
+  // Кожне взяте замовлення має власну стрілку до клієнта.
+  orders.forEach((order, index) => {
+    if(order.target){
+      objectives.push({
+        x: order.target.x,
+        y: order.target.y,
+        label: `DROP ${index + 1}`,
+        color: '#7CFC90',
+        type: 'drop'
+      });
+    }
+  });
+
+  // Невзяті замовлення показуємо жовтими стрілками до закладів.
+  // Якщо доступне місце в сумці, можна бачити кілька точок відбору одночасно.
+  if(orders.length < CAPACITY){
+    shopsRT.forEach((shop, index) => {
+      if(shop.pending.length){
+        objectives.push({
+          x: shop.x,
+          y: GROUND_Y,
+          label: shop.pending.length > 1 ? `PICKUP x${shop.pending.length}` : 'PICKUP',
+          color: '#FFC107',
+          type: 'pickup',
+          shopIndex: index
+        });
+      }
+    });
+  }
+
+  if(!objectives.length) return;
+
+  // Розводимо стрілки по вертикалі, щоб кілька цілей в одному напрямку
+  // не перекривали одна одну.
+  const groups = { left: [], right: [], near: [] };
+  for(const objective of objectives){
+    const dx = objective.x - P.x;
+    const group = Math.abs(dx) <= 90 ? groups.near : (dx < 0 ? groups.left : groups.right);
+    group.push(objective);
+  }
+
+  const drawArrow = (objective, stackIndex, groupName) => {
+    const dx = objective.x - P.x;
+    const dir = dx === 0 ? 1 : Math.sign(dx);
+    const bob = Math.sin(shiftT * 5 + stackIndex * 0.7) * 3;
+    ctx.save();
+    ctx.fillStyle = objective.color;
     ctx.strokeStyle = '#181a20';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(ax+dir*14, ay); ctx.lineTo(ax-dir*6, ay-10); ctx.lineTo(ax-dir*6, ay+10);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = '#fff';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 3;
-    ctx.font = 'bold 11px Arial';
-    ctx.textAlign = 'center';
-    ctx.strokeText(label, ax, ay-15);
-    ctx.fillText(label, ax, ay-15);
-  } else {
-    const ax = target.x, ay = target.y - 135 + Math.sin(shiftT*5)*4;
-    ctx.fillStyle = badgeColor;
-    ctx.beginPath();
-    ctx.moveTo(ax, ay + 12);
-    ctx.lineTo(ax - 10, ay - 4);
-    ctx.lineTo(ax + 10, ay - 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    if(groupName === 'near'){
+      const ax = objective.x;
+      const ay = objective.y - 135 - stackIndex * 27 + bob;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay + 12);
+      ctx.lineTo(ax - 10, ay - 4);
+      ctx.lineTo(ax + 10, ay - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.font = 'bold 11px Arial';
+      ctx.textAlign = 'center';
+      ctx.strokeText(objective.label, ax, ay - 15);
+      ctx.fillText(objective.label, ax, ay - 15);
+    } else {
+      const ax = P.x + dir * 72;
+      const ay = P.y - 115 - stackIndex * 29 + bob;
+      ctx.beginPath();
+      ctx.moveTo(ax + dir * 14, ay);
+      ctx.lineTo(ax - dir * 6, ay - 10);
+      ctx.lineTo(ax - dir * 6, ay + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.font = 'bold 11px Arial';
+      ctx.textAlign = 'center';
+      ctx.strokeText(objective.label, ax, ay - 15);
+      ctx.fillText(objective.label, ax, ay - 15);
+    }
+    ctx.restore();
+  };
+
+  for(const side of ['left', 'right', 'near']){
+    groups[side].forEach((objective, index) => drawArrow(objective, index, side));
   }
 }
 
@@ -917,10 +1136,9 @@ const elEarnings = document.getElementById('earnings'),
       elSlots    = document.getElementById('slots');
 let hudCache = '';
 function updateHUD(){
-  const m = Math.floor(shiftT/60), s = Math.floor(shiftT%60).toString().padStart(2,'0');
   elEarnings.textContent = formatPLN(earningsPLN);
-  elDel.textContent = delivered;
-  elTime.textContent = `${m}:${s}`;
+  elDel.textContent = `${delivered}/${GOAL_DELIVERIES}`;
+  elTime.textContent = formatTime(shiftT);
   const key = orders.map(o=>o.color).join(',') + '|' + CAPACITY;
   if(key !== hudCache){
     hudCache = key;
@@ -932,7 +1150,7 @@ function updateHUD(){
     for(let i=0;i<CAPACITY;i++){
       const d = document.createElement('div');
       d.className = 'slot' + (i<orders.length ? ' full':'');
-      if(i<orders.length) d.style.background = orders[i].color;
+      if(i<orders.length) d.style.background = '#7CFC90';
       elSlots.appendChild(d);
     }
   }
@@ -945,12 +1163,42 @@ function togglePause(){
 }
 document.getElementById('pauseBtn').onclick = () => { if(running) togglePause(); };
 document.getElementById('resumeBtn').onclick = togglePause;
-document.getElementById('restartBtn').onclick = () => { initAudio(); resetGame(); };
-document.getElementById('startBtn').onclick = () => {
-  initAudio();
+let countdownInterval = null;
+function startGameCountdown(){
+  initAudio(); // Розблоковує звук після дії користувача.
+  if(countdownInterval !== null){ clearInterval(countdownInterval); countdownInterval = null; }
+  running = false;
+  paused = false;
+  clearTouchButtons();
+  document.getElementById('pauseScreen').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'none';
   document.getElementById('startScreen').style.display = 'none';
-  resetGame();
-};
+
+  const screen = document.getElementById('countdownScreen');
+  const number = document.getElementById('countdownNumber');
+  const caption = document.getElementById('countdownCaption');
+  let seconds = 3;
+  number.textContent = seconds;
+  caption.textContent = 'GET READY!';
+  screen.style.display = 'flex';
+  playMp3(startMp3);
+
+  countdownInterval = setInterval(() => {
+    seconds--;
+    if(seconds > 0){
+      number.textContent = seconds;
+      return;
+    }
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+    screen.style.display = 'none';
+    resetGame();
+  }, 1000);
+}
+
+document.getElementById('restartBtn').onclick = startGameCountdown;
+document.getElementById('playAgainBtn').onclick = startGameCountdown;
+document.getElementById('startBtn').onclick = startGameCountdown;
 
 addEventListener('resize', fitCanvas);
 addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
