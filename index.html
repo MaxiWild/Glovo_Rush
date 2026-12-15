@@ -3,18 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="orientation" content="landscape">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-orientation" content="landscape">
 <title>Globo Rush — Scooter Delivery</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body {
-    width:100vw; height:100vh; width:100dvw; height:100dvh;
+    width:100%; height:100%;
     background:#14161c; overflow:hidden;
     font-family:'Segoe UI', Arial, sans-serif; user-select:none; -webkit-user-select:none;
     touch-action:none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
   }
   #wrap {
     position:fixed; inset:0; width:100%; height:100%;
-    display:flex; align-items:stretch; justify-content:stretch;
+    display:flex; align-items:center; justify-content:center;
   }
   #stage { position:relative; width:100%; height:100%; overflow:hidden; }
   canvas {
@@ -117,44 +122,137 @@
   /* ---------- Start screen splash (background.jpeg) ---------- */
   #startScreen {
     background:
-      linear-gradient(180deg, rgba(8,10,16,0) 0%, rgba(8,10,16,.35) 45%, rgba(8,10,16,.85) 100%),
       url('background.jpeg') center / cover no-repeat;
-    justify-content: flex-end;
-    gap: 12px;
-    padding-bottom: max(26px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    z-index: 20;
+    overflow: hidden;
+    gap: 10px;
+    padding-top: clamp(60px, 10vh, 120px);
+    padding-bottom: clamp(60px, 10vh, 120px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    width: 100vw;
+    position: fixed;
+    inset: 0;
   }
-  #startScreen h1 { display: none; } /* логотип уже є на фоновому зображенні */
-  #startScreen p {
-    background: rgba(10,12,20,.62);
-    border: 1px solid rgba(255,255,255,.14);
-    border-radius: 12px;
-    padding: 10px 16px;
-    max-width: 520px;
+  .screen#startScreen { padding: 0; }
+  #startScreen #startBtn { margin-bottom: 0; }
+  @media (max-height: 600px) and (orientation: landscape) {
+    #startScreen {
+      padding-top: clamp(40px, 8vh, 60px);
+      padding-bottom: clamp(30px, 6vh, 50px);
+      gap: 8px;
+    }
+    #startScreen #startLogo { width: clamp(140px, 35vw, 220px); }
+    #startScreen #startBtn { padding: 10px 22px; font-size: clamp(14px, 2.2vw, 18px); }
   }
-  /* Старт виглядає як звичайний білий напис, а не кнопка */
-  #startScreen #startBtn {
-    background: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 10px 16px;
+  @media (max-height: 450px) and (orientation: landscape) {
+    #startScreen {
+      padding-top: clamp(30px, 6vh, 45px);
+      padding-bottom: clamp(20px, 5vh, 35px);
+      gap: 6px;
+    }
+    #startScreen #startLogo { width: clamp(120px, 30vw, 180px); }
+    #startScreen #startBtn { padding: 8px 18px; font-size: clamp(13px, 2vw, 16px); }
+  }
+  #startScreen .dim-overlay {
+    position:absolute; inset:0; z-index:-1;
+    background:rgba(12,14,20,.88);
+    opacity:0;
+    transition:opacity 1.8s ease;
+    pointer-events:none;
+  }
+  #startScreen.dimmed .dim-overlay { opacity:1; }
+  #startScreen #fullScreenBtn {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
     color: #fff;
-    font-size: clamp(20px, 3vw, 28px);
-    font-weight: 900;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    text-shadow: 0 2px 8px rgba(0,0,0,.6);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: transform .08s, background .2s;
+    opacity: 1;
   }
+  #startScreen #fullScreenBtn:hover {
+    transform: scale(1.05);
+    background: rgba(255, 255, 255, 0.25);
+  }
+  #startScreen #fullScreenBtn:active {
+    transform: scale(0.96);
+  }
+  #startScreen h1 { display: none; }
+  #startScreen p { display: none; }
+  #startScreen #startLogo {
+    width: clamp(180px, 40vw, 320px);
+    max-width: 80%;
+    height: auto;
+    opacity: 0;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,.5));
+    transition: opacity 1.2s ease 1s;
+    max-width: 100%;
+  }
+  #startScreen.dimmed #startLogo { opacity: 1; }
+
+  /* Portrait mode warning for mobile */
+  #rotateWarning {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 14, 20, 0.98);
+    color: #fff;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 100;
+    padding: 20px;
+    text-align: center;
+  }
+  #rotateWarning > div { font-size: 64px; line-height: 1; color: #FFC107; }
+  @media (orientation: portrait) and (max-width: 768px) {
+    #rotateWarning { display: flex; }
+  }
+  #startScreen #startBtn {
+    background: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 28px;
+    color: #1a1a2e;
+    font-size: clamp(16px, 2.5vw, 22px);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(255,255,255,.3);
+    opacity: 0;
+    transition: opacity 1.2s ease 1s, transform .2s ease, background .2s, color .2s;
+    flex-shrink: 0;
+  }
+  #startScreen.dimmed #startBtn { opacity: 1; }
   #startScreen #startBtn:hover {
-    transform: none;
-    filter: none;
-    box-shadow: none;
-    opacity: .85;
+    transform: scale(1.03);
+    background: #e0e0e0;
+    color: #000;
+    box-shadow: 0 6px 20px rgba(255,255,255,.4);
   }
   #startScreen #startBtn:active {
     transform: scale(0.97);
-    box-shadow: none;
   }
+  #startScreen #startLogo { flex-shrink: 0; }
   #countdownScreen { z-index:30; background:rgba(8,10,16,.72); pointer-events:none; }
   #countdownNumber { font-size:clamp(88px,22vw,160px); line-height:1; font-weight:900; color:#FFC107; text-shadow:0 7px 0 #9b6b00, 0 0 28px rgba(255,193,7,.35); }
   #countdownCaption { font-size:clamp(15px,3vw,22px); font-weight:800; letter-spacing:4px; }
@@ -162,6 +260,10 @@
 </style>
 </head>
 <body>
+<div id="rotateWarning" aria-hidden="true">
+  <div style="font-size: 64px; line-height: 1;">🔄</div>
+  <p style="font-size: clamp(16px, 4vw, 22px); max-width: 300px;">Please rotate your device to landscape mode to play</p>
+</div>
 <div id="wrap"><div id="stage">
   <canvas id="c"></canvas>
 
@@ -187,9 +289,13 @@
       <div class="tbtn jump-btn" id="btnJump">JUMP</div>
     </div>
   </div>
+</div>
+</div>
 
   <div class="screen" id="startScreen">
-    <h1>🛵 GLOBO RUSH</h1>
+    <div class="dim-overlay"></div>
+    <button id="fullScreenBtn" class="top-right-btn">⛶ Fullscreen</button>
+    <img src="logo.png" alt="Globo Rush" id="startLogo">
     <button id="startBtn">Start Delivery</button>
   </div>
 
@@ -1978,6 +2084,17 @@ function startGameCountdown(){
 document.getElementById('restartBtn').onclick = startGameCountdown;
 document.getElementById('playAgainBtn').onclick = startGameCountdown;
 document.getElementById('startBtn').onclick = startGameCountdown;
+document.getElementById('fullScreenBtn').onclick = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.log(`Error attempting to enable fullscreen: ${err.message}`);
+    });
+  } else {
+    if (document.exitFullscreen) {
+      document.exitFullscreen();
+    }
+  }
+};
 
 // [OPT] Дебаунс resize
 let resizeTimer = null;
@@ -2007,7 +2124,22 @@ function frame(t){
   }
 }
 resetGame(); running = false;
-document.getElementById('startScreen').style.display = 'flex';
+const startScreen = document.getElementById('startScreen');
+startScreen.style.display = 'flex';
+setTimeout(() => startScreen.classList.add('dimmed'), 50);
+
+// Request landscape orientation on mobile
+function requestLandscape() {
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('landscape').catch(() => {});
+  }
+}
+
+// Try to lock orientation on first user interaction
+['click', 'touchstart'].forEach(evt => {
+  document.addEventListener(evt, requestLandscape, { once: true });
+});
+
 requestAnimationFrame(frame);
 </script>
 </body>
