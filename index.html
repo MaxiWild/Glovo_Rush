@@ -47,7 +47,12 @@
   button:hover { transform:scale(1.05); }
   button:active { transform:scale(0.96); }
   button.ghost { background:rgba(255,255,255,.15); color:#fff; }
-  #hint { bottom:max(10px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); font-size:12px; opacity:.75; white-space:nowrap; }
+  @media (pointer: coarse) {
+    #hint { display: block; }
+  }
+  @media (pointer: fine) {
+    #hint { display: none; }
+  }
 
   /* ---------- Touch Controls ---------- */
   #touchControls {
@@ -122,19 +127,11 @@
   /* ---------- Start screen splash (background.jpeg) ---------- */
   #startScreen {
     background:
-      url('background.jpeg') center / cover no-repeat;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
+      #0c0e14 url('background.jpeg') center / cover no-repeat;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
     z-index: 20;
     overflow: hidden;
-    gap: 10px;
-    padding-top: clamp(60px, 10vh, 120px);
-    padding-bottom: clamp(60px, 10vh, 120px);
-    min-height: 100vh;
-    min-height: 100dvh;
     box-sizing: border-box;
     height: 100vh;
     height: 100dvh;
@@ -143,23 +140,19 @@
     position: fixed;
     inset: 0;
   }
+  #startTopHalf,
+  #startBottomHalf {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
   .screen#startScreen { padding: 0; }
   #startScreen #startBtn { margin-bottom: 0; }
   @media (max-height: 600px) and (orientation: landscape) {
-    #startScreen {
-      padding-top: clamp(40px, 8vh, 60px);
-      padding-bottom: clamp(30px, 6vh, 50px);
-      gap: 8px;
-    }
     #startScreen #startLogo { width: clamp(140px, 35vw, 220px); }
     #startScreen #startBtn { padding: 10px 22px; font-size: clamp(14px, 2.2vw, 18px); }
   }
   @media (max-height: 450px) and (orientation: landscape) {
-    #startScreen {
-      padding-top: clamp(30px, 6vh, 45px);
-      padding-bottom: clamp(20px, 5vh, 35px);
-      gap: 6px;
-    }
     #startScreen #startLogo { width: clamp(120px, 30vw, 180px); }
     #startScreen #startBtn { padding: 8px 18px; font-size: clamp(13px, 2vw, 16px); }
   }
@@ -252,7 +245,6 @@
   #startScreen #startBtn:active {
     transform: scale(0.97);
   }
-  #startScreen #startLogo { flex-shrink: 0; }
   #countdownScreen { z-index:30; background:rgba(8,10,16,.72); pointer-events:none; }
   #countdownNumber { font-size:clamp(88px,22vw,160px); line-height:1; font-weight:900; color:#FFC107; text-shadow:0 7px 0 #9b6b00, 0 0 28px rgba(255,193,7,.35); }
   #countdownCaption { font-size:clamp(15px,3vw,22px); font-weight:800; letter-spacing:4px; }
@@ -263,6 +255,7 @@
 <div id="rotateWarning" aria-hidden="true">
   <div style="font-size: 64px; line-height: 1;">🔄</div>
   <p style="font-size: clamp(16px, 4vw, 22px); max-width: 300px;">Please rotate your device to landscape mode to play</p>
+  <button id="rotateSkipBtn" style="margin-top: 20px; padding: 12px 28px; background: #FFC107; border: none; border-radius: 50px; color: #1a1a2e; font-size: clamp(14px, 3vw, 18px); font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255,193,7,.4);">Play Anyway</button>
 </div>
 <div id="wrap"><div id="stage">
   <canvas id="c"></canvas>
@@ -295,8 +288,12 @@
   <div class="screen" id="startScreen">
     <div class="dim-overlay"></div>
     <button id="fullScreenBtn" class="top-right-btn">⛶ Fullscreen</button>
-    <img src="logo.png" alt="Globo Rush" id="startLogo">
-    <button id="startBtn">Start Delivery</button>
+    <div id="startTopHalf">
+      <img src="logo.png" alt="Globo Rush" id="startLogo">
+    </div>
+    <div id="startBottomHalf">
+      <button id="startBtn">Start Delivery</button>
+    </div>
   </div>
 
   <div class="screen" id="countdownScreen" aria-live="assertive">
@@ -963,22 +960,27 @@ const STEP = 1/60, GRAV = 1500, JUMP_V = 650, MAX_SPD = 340,
       GOAL_DELIVERIES = 10,
       BASE_PAY_PLN = 7.5, MAX_TIP_PLN = 6.0, FALL_PENALTY_PLN = 2.5;
 
-const P = {};
-let shopsRT = [], orders = [], particles = [], popups = [];
-let earningsPLN, delivered, shiftT, camX, running=false, paused=false;
-let orderTimer, exhaustTimer, cp;
+const P = { x: 150, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true, standOn: null, animT: 0, coyote: 0, jumpBuf: 0, landT: 0, prevY: GROUND_Y, accelerating: false, boostT: 0 };
+let shopsRT = shops.map(s => ({...s, pending:[]})); // Ініціалізація магазинів для рендеру на старті
+let orders = [], particles = [], popups = [];
+let earningsPLN = 0, delivered = 0, shiftT = 0, camX = 0, running=false, paused=false;
+let orderTimer = 8, exhaustTimer = 0, cp = { x: 150, y: GROUND_Y };
 
 // [RAIN] Стан дощу: активний, коли почнеться наступний, скільки триватиме
 let rainActive = false, rainNextAt = 0, rainEndAt = 0, rainDrops = [];
+let rainTransition = 0, rainTransitionDir = 0; // 0=none, 1=fade in, -1=fade out
 
-// [ENEMY] Супротивник — час від часу з'являється, краде замовлення в ресторанах
-// і періодично атакує гравця
-const ENEMY_SPD = 285, ENEMY_FLEE_SPD = 360;
+// [ENEMY] Супротивник — появляється з правої сторони, переслідує гравця,
+// атакує його і краде замовлення з ресторанів. Не зникає.
+const ENEMY_SPD = 320, ENEMY_ATTACK_SPD = 420, ENEMY_PATROL_SPD = 220;
 const enemy = {
   active: false, x: 0, y: 0, vx: 0, vy: 0, facing: 1, onGround: true, animT: 0,
-  nextSpawnAt: 30, leaveAt: 0, fleeAt: 0, fleeing: false, hasStolen: false,
+  nextSpawnAt: 25, // перша поява через 25 с
   pushCooldown: 0, attackT: 0, targetShop: null,
-  attackCooldown: 0, attackModeT: 0, stealTimer: 0
+  attackCooldown: 0, stealTimer: 0,
+  state: 'spawning', // 'spawning' | 'chase' | 'attack' | 'steal' | 'patrol'
+  lastAttackTime: 0,
+  lastStealTime: 0
 };
 
 // [OPT] Кешовані лічильники/множини
@@ -1044,7 +1046,7 @@ function resetGame(){
     x:150, y:GROUND_Y, vx:0, vy:0, facing:1, onGround:true, standOn:null,
     animT:0, coyote:0, jumpBuf:0, landT:0, prevY:GROUND_Y, accelerating:false, boostT:0
   });
-  shopsRT = shops.map(s => ({...s, pending:[]}));
+  // shopsRT вже ініціалізовано при завантаженні сторінки
   orders = []; particles = []; popups = [];
   earningsPLN = 0; delivered = 0; shiftT = 0; camX = 0; orderTimer = 8; exhaustTimer = 0;
   cp = {x:150, y:GROUND_Y};
@@ -1052,22 +1054,19 @@ function resetGame(){
   noOrdersSoundPlayed = false;
   noOrdersTimer = 0;
   rainActive = false; rainEndAt = 0;
-  rainNextAt = 45 + Math.random() * 90; // перший дощ через 45–135 с гри
+  rainNextAt = 20 + Math.random() * 40; // перший дощ через 20–60 с гри
   rainDrops = [];
-  enemy.active = false; enemy.fleeing = false; enemy.hasStolen = false;
-  enemy.vx = 0; enemy.vy = 0; enemy.facing = 1; enemy.animT = 0;
+  rainTransition = 0; rainTransitionDir = 0;
+  enemy.active = false; enemy.vx = 0; enemy.vy = 0; enemy.facing = 1; enemy.animT = 0;
   enemy.targetShop = null;
-  enemy.attackCooldown = 0; enemy.attackModeT = 0; enemy.stealTimer = 0;
-  enemy.nextSpawnAt = 10 + Math.random() * 15; // перша поява через 10–25 с
-  shopsRT[0].pending.push({
-    born: 0,
-    color: ORDER_COLORS[0]
-  });
+  enemy.pushCooldown = 0; enemy.attackT = 0; enemy.stealTimer = 0;
+  enemy.nextSpawnAt = 0; // миттєва поява
   recalcPendingCount();
   recalcTargetedCustomers();
   recalcCustomerOrdersMap();
 
   spawnOrder();
+  spawnOrder(); // Два стартові замовлення для швидшого старту
   paused = false; running = true;
   document.getElementById('pauseScreen').style.display='none';
   document.getElementById('endScreen').style.display='none';
@@ -1079,8 +1078,7 @@ function spawnOrder(){
   if(totalOutstanding >= 5) return false;
 
   const candidates = shopsRT.filter(s =>
-    s.pending.length < 2 &&
-    Math.abs(P.x - s.x) > 250
+    s.pending.length < 2
   );
   if(!candidates.length) return false;
 
@@ -1139,9 +1137,9 @@ function update(dt){
     pad.wasInside = inside;
   }
 
-  P.coyote = P.onGround ? COYOTE : Math.max(0, P.coyote - dt);
-  P.jumpBuf = Math.max(0, P.jumpBuf - dt);
-  if(P.jumpBuf > 0 && P.coyote > 0){
+  // Пряма перевірка клавіш/тачу для стрибка (якщо натиснуто і гравець на землі — стрибає)
+  const jumpPressed = keys['w'] || keys['arrowup'] || keys[' '] || touchState.jump;
+  if(jumpPressed && P.onGround){
     P.vy = -JUMP_V; P.jumpBuf = 0; P.coyote = 0; P.onGround = false; P.standOn = null;
     sfx.jump();
     for(let i=0;i<5;i++) spawnParticle(P.x, P.y, '#c9b18a', 80);
@@ -1216,61 +1214,33 @@ function update(dt){
 }
 
 /* ---------- [6.5] Enemy AI ---------- */
-// Найближчий ресторан, у якому ще є замовлення для крадіжки
-function pickEnemyShop(){
-  let best = null, bestDist = Infinity;
-  for(const s of shopsRT){
-    if(!s.pending.length) continue;
-    const d = Math.abs(s.x - enemy.x);
-    if(d < bestDist){ bestDist = d; best = s; }
-  }
-  return best;
-}
-
 function groundAtX(x){
   return grounds.some(g => x > g.x + 30 && x < g.x + g.w - 30);
 }
 
 function spawnEnemy(){
-  // Спочатку обираємо ресторан-ціль (найближчий до гравця з тих, де є замовлення)
-  let target = null, bestDist = Infinity;
-  for(const s of shopsRT){
-    if(!s.pending.length) continue;
-    const d = Math.abs(s.x - P.x);
-    if(d < bestDist){ bestDist = d; target = s; }
+  // Поява з ПРАВОГО КРАЮ МАПИ (WORLD_W)
+  const rightEdge = WORLD_W - 60;
+  
+  let spawnX = rightEdge;
+  // Знаходимо найближчу платформу/ґрунт біля правого краю
+  for(const g of grounds){
+    if(g.x < rightEdge && g.x + g.w > rightEdge){
+      spawnX = Math.max(g.x + 40, Math.min(g.x + g.w - 40, rightEdge));
+      break;
+    }
   }
-  // З'являємось за межами екрана з боку, протилежного цілі, щоб гарантовано
-  // заїхати в кадр (а не матеріалізуватися на очах). Позиція має бути над
-  // твердою землею, щоб він не падав у яму одразу після появи.
-  const margin = 170;
-  const leftX = camX - margin;
-  const rightX = camX + W + margin;
-  const viewCenter = camX + W * 0.5;
-  const targetSide = target ? (target.x >= viewCenter ? 1 : -1) : (Math.random() < 0.5 ? -1 : 1);
-  const sides = target
-    ? [-targetSide, targetSide]
-    : (Math.random() < 0.5 ? [-1, 1] : [1, -1]);
-  let ex;
-  for(const side of sides){
-    const x = side < 0 ? leftX : rightX;
-    if(x >= 60 && x <= WORLD_W - 60 && groundAtX(x)){ ex = x; break; }
-  }
-  if(ex === undefined){
-    // Обидва боки зайняті ямами — спробуємо ще трохи пізніше
-    enemy.nextSpawnAt = shiftT + 0.5;
-    return;
-  }
+  
   enemy.active = true;
-  enemy.x = ex; enemy.y = GROUND_Y;
+  enemy.x = spawnX;
+  enemy.y = GROUND_Y;
   enemy.vx = 0; enemy.vy = 0;
-  enemy.facing = P.x < ex ? -1 : 1;
+  enemy.facing = -1; // Завжди дивиться вліво (до гравця)
   enemy.onGround = true; enemy.animT = 0;
-  enemy.fleeing = false; enemy.hasStolen = false; enemy.fleeAt = 0;
-  enemy.leaveAt = shiftT + 18 + Math.random() * 10; // залишається 18–28 с
   enemy.pushCooldown = 0; enemy.attackT = 0;
-  enemy.targetShop = target;
-  enemy.attackCooldown = 4 + Math.random() * 5; // перша атака через 4–9 с
-  enemy.attackModeT = 0; enemy.stealTimer = 0;
+  enemy.targetShop = null;
+  enemy.stealTimer = 0;
+  enemy.nextSpawnAt = shiftT + 20;
 }
 
 function updateEnemy(dt){
@@ -1283,61 +1253,78 @@ function updateEnemy(dt){
   enemy.stealTimer = Math.max(0, enemy.stealTimer - dt);
   if(enemy.attackT > 0) enemy.attackT -= dt;
 
-  // Час вийшов — їде геть
-  if(!enemy.fleeing && shiftT >= enemy.leaveAt){
-    enemy.fleeing = true;
-    enemy.fleeAt = shiftT;
-    enemy.attackModeT = 0;
-  }
+  const dx = P.x - enemy.x;
+  let targetVx = 0;
 
-  // Періодичні атаки на гравця
-  if(!enemy.fleeing){
-    if(enemy.attackModeT > 0){
-      enemy.attackModeT -= dt;
-    } else {
-      enemy.attackCooldown -= dt;
-      if(enemy.attackCooldown <= 0){
-        enemy.attackModeT = 3.2; // тривалість атаки
-        enemy.attackCooldown = 7 + Math.random() * 7; // наступна через 7–14 с
+  // Шукаємо найближчий ресторан із замовленням у радіусі 700 пікселів
+  let nearbyShop = null;
+  let minShopDist = 700;
+  for(const s of shopsRT){
+    if(s.pending.length > 0){
+      const dist = s.x - enemy.x; // з урахуванням напрямку
+      if(Math.abs(dist) < minShopDist){
+        // Перевіряємо чи ресторан по дорозі або не дуже далеко в іншому боці
+        minShopDist = Math.abs(dist);
+        nearbyShop = s;
       }
     }
   }
 
-  const dx = P.x - enemy.x;
-  let targetVx = 0;
-  const attackingPlayer = enemy.attackModeT > 0;
-  if(enemy.fleeing){
-    enemy.facing = Math.sign(enemy.x - P.x) || enemy.facing;
-    targetVx = enemy.facing * ENEMY_FLEE_SPD;
-  } else if(attackingPlayer){
-    // Режим атаки: женемось за гравцем
-    if(Math.abs(dx) > 12) enemy.facing = Math.sign(dx);
-    targetVx = Math.abs(dx) > 14 ? enemy.facing * ENEMY_SPD * 1.2 : 0;
-  } else {
-    // Ціль — ресторан із замовленням: їдемо саме туди
-    if(!enemy.targetShop || !enemy.targetShop.pending.length){
-      enemy.targetShop = pickEnemyShop();
-    }
-    if(enemy.targetShop){
-      const sdx = enemy.targetShop.x - enemy.x;
-      if(Math.abs(sdx) > 12) enemy.facing = Math.sign(sdx);
-      targetVx = Math.abs(sdx) > 14 ? enemy.facing * ENEMY_SPD : 0;
-    } else {
-      // Замовлень у ресторанах немає — кружляємо біля гравця
-      if(Math.abs(dx) > 12) enemy.facing = Math.sign(dx);
-      targetVx = Math.abs(dx) > 14 ? enemy.facing * ENEMY_SPD * 0.8 : 0;
-    }
+  // Визначаємо ціль: ресторан з замовленням (якщо поруч) або гравець
+  let targetX = P.x;
+  if(nearbyShop){
+    targetX = nearbyShop.x;
   }
+
+  const targetDx = targetX - enemy.x;
+  if(Math.abs(targetDx) > 10) enemy.facing = Math.sign(targetDx);
+  targetVx = Math.abs(targetDx) > 14 ? enemy.facing * ENEMY_SPD : 0;
+
   enemy.vx += (targetVx - enemy.vx) * Math.min(1, 7 * dt);
 
-  // Автоматичний стрибок через ями (стрибає пізніше й вище, щоб точно перелетіти)
+  // Автоматичний стрибок через ями + стрибок на платформи до гравця
   if(enemy.onGround){
     const aheadX = enemy.x + enemy.facing * 35;
-    const groundAhead = grounds.some(g => aheadX > g.x && aheadX < g.x + g.w);
-    if(!groundAhead && Math.abs(enemy.vx) > 30){
-      // Гарантуємо достатню горизонтальну швидкість, щоб точно перелетіти яму
-      if(Math.abs(enemy.vx) < 260) enemy.vx = enemy.facing * 260;
-      enemy.vy = -JUMP_V * 1.1;
+    const groundAhead = collisionSurfaces.some(s => aheadX > s.x && aheadX < s.x + s.w);
+    
+    // Перевірка: чи гравець вище на платформі
+    const dy = P.y - enemy.y;
+    const playerAbove = dy < -30 && Math.abs(dx) < 200;
+    
+    // Знаходимо платформу, на якій стоїть гравець (використовуємо collisionSurfaces як для гравця)
+    let targetPlatform = null;
+    if(playerAbove){
+      for(const s of collisionSurfaces){
+        // Гравець стоїть на цій поверхні
+        if(Math.abs(P.y - s.y) < 15 && P.x + 20 > s.x && P.x - 20 < s.x + s.w){
+          // І ворог може на неї стрибнути (поверхня над ворогом і доступна по х)
+          if(s.y < enemy.y - 20 && enemy.x + 40 > s.x && enemy.x - 40 < s.x + s.w){
+            targetPlatform = s;
+            break;
+          }
+        }
+      }
+    }
+    
+    // Якщо цілімося на платформу — рухаємося до її центру для кращого стрибка
+    if(targetPlatform && Math.abs(enemy.vx) > 30){
+      const platformCenter = targetPlatform.x + targetPlatform.w / 2;
+      const dirToPlatform = Math.sign(platformCenter - enemy.x);
+      if(Math.abs(platformCenter - enemy.x) > 10){
+        enemy.facing = dirToPlatform;
+        targetVx = dirToPlatform * ENEMY_SPD * 1.2;
+        enemy.vx += (targetVx - enemy.vx) * Math.min(1, 10 * dt);
+      }
+    }
+    
+    const shouldJumpGap = !groundAhead && Math.abs(enemy.vx) > 30;
+    const shouldJumpToPlayer = targetPlatform && Math.abs(enemy.vx) > 50;
+    
+    if(shouldJumpGap || shouldJumpToPlayer){
+      // Той самий стрибок що і у гравця (JUMP_V = 650)
+      // Але з більшою горизонтальною швидкістю для досягнення платформи
+      if(Math.abs(enemy.vx) < 280) enemy.vx = enemy.facing * 280;
+      enemy.vy = -JUMP_V;
       enemy.onGround = false;
     }
   }
@@ -1351,10 +1338,10 @@ function updateEnemy(dt){
   const wasGround = enemy.onGround;
   enemy.onGround = false;
   if(enemy.vy >= 0){
-    for(const g of grounds){
-      if(enemy.x + 20 < g.x || enemy.x - 20 > g.x + g.w) continue;
-      if(enemy.prevY <= GROUND_Y + 6 && enemy.y >= GROUND_Y){
-        enemy.y = GROUND_Y; enemy.vy = 0; enemy.onGround = true;
+    for(const s of collisionSurfaces){
+      if(enemy.x + 20 < s.x || enemy.x - 20 > s.x + s.w) continue;
+      if(enemy.prevY <= s.y + 6 && enemy.y >= s.y){
+        enemy.y = s.y; enemy.vy = 0; enemy.onGround = true;
         break;
       }
     }
@@ -1362,68 +1349,67 @@ function updateEnemy(dt){
   if(!wasGround && enemy.onGround){
     for(let i = 0; i < 5; i++) spawnParticle(enemy.x + (Math.random()*30 - 15), enemy.y, '#bfa87f', 70);
   }
-  // Якщо таки впав у яму — зникає (без телепортації на очах)
+
+  // Якщо впав у яму — швидкий респавн з правої сторони
   if(enemy.y > H + 200){
-    enemy.active = false;
-    enemy.nextSpawnAt = shiftT + 10 + Math.random() * 15;
+    respawnEnemyRightSide();
     return;
   }
 
-  // Крадіжка замовлень у ресторані (у гравця замовлення не забираємо).
-  // Може забрати всі замовлення з ресторану, якщо встигне.
-  if(!enemy.fleeing && !attackingPlayer && enemy.targetShop && enemy.onGround &&
-     Math.abs(enemy.x - enemy.targetShop.x) < 58){
-    const s = enemy.targetShop;
-    if(s.pending.length && enemy.stealTimer <= 0){
-      s.pending.shift();
-      totalPendingCount = Math.max(0, totalPendingCount - 1);
-      enemy.hasStolen = true;
-      enemy.stealTimer = 0.35; // наступне замовлення забирає швидко
-      enemy.attackT = 0.45;
-      sfx.steal();
+  // Крадіжка замовлень у ресторанах (коли проходить повз ресторан із замовленням)
+  if(enemy.onGround && enemy.stealTimer <= 0){
+    for(const s of shopsRT){
+      if(s.pending.length && Math.abs(enemy.x - s.x) < 58){
+        s.pending.shift();
+        totalPendingCount = Math.max(0, totalPendingCount - 1);
+        enemy.stealTimer = 1.5;
+        enemy.attackT = 0.45;
+        sfx.steal();
+        popups.push({x:s.x, y:s.y-60, txt:'💸 Stolen!', t:1.2, c:'#ff6b6b'});
+        break;
+      }
     }
   }
 
-  // Зіткнення з гравцем
+  // Зіткнення з гравцем — Володимир завжди атакує і відштовхує
   const nearX = Math.abs(P.x - enemy.x) < 58;
   const nearY = Math.abs(P.y - enemy.y) < 85;
-  if(nearX && nearY){
+  if(nearX && nearY && enemy.pushCooldown <= 0){
     enemy.attackT = 0.5;
-    if(attackingPlayer){
-      // Атака: сильний удар відкидає гравця
-      if(enemy.pushCooldown <= 0){
-        const pushDir = Math.sign(P.x - enemy.x) || enemy.facing;
-        P.vx = pushDir * 520;
-        P.vy = Math.min(P.vy, -320);
-        P.onGround = false; P.standOn = null;
-        enemy.vx = -pushDir * 160;
-        enemy.pushCooldown = 0.8;
-        sfx.bump();
-        for(let i = 0; i < 8; i++)
-          spawnParticle((P.x + enemy.x) / 2, P.y - 40, '#ffcc66', 120);
-      }
-    } else if(enemy.pushCooldown <= 0){
-      // Звичайне зіткнення: легкий поштовх
-      const pushDir = Math.sign(P.x - enemy.x) || enemy.facing;
-      P.vx = pushDir * 380;
-      P.vy = Math.min(P.vy, -250);
-      P.onGround = false; P.standOn = null;
-      enemy.vx = -pushDir * 140;
-      enemy.pushCooldown = 0.55;
-      sfx.bump();
-      for(let i = 0; i < 6; i++)
-        spawnParticle((P.x + enemy.x) / 2, P.y - 40, '#ffcc66', 100);
+    const pushDir = Math.sign(P.x - enemy.x) || enemy.facing;
+    P.vx = pushDir * 520;
+    P.vy = Math.min(P.vy, -320);
+    P.onGround = false; P.standOn = null;
+    enemy.vx = -pushDir * 160;
+    enemy.pushCooldown = 1.0;
+    sfx.bump();
+    for(let i = 0; i < 8; i++)
+      spawnParticle((P.x + enemy.x) / 2, P.y - 40, '#ffcc66', 120);
+  }
+}
+
+function respawnEnemyRightSide(){
+  // Поява з ПРАВОГО КРАЮ МАПИ (WORLD_W)
+  const rightEdge = WORLD_W - 60;
+  
+  let spawnX = rightEdge;
+  for(const g of grounds){
+    if(g.x < rightEdge && g.x + g.w > rightEdge){
+      spawnX = Math.max(g.x + 40, Math.min(g.x + g.w - 40, rightEdge));
+      break;
     }
   }
-
-  // Втік досить далеко, задовго тікає або вперся у край світу — зникає
-  if(enemy.fleeing && (
-      Math.abs(enemy.x - P.x) > W * 0.65 ||
-      shiftT - enemy.fleeAt > 5 ||
-      enemy.x <= 46 || enemy.x >= WORLD_W - 46)){
-    enemy.active = false;
-    enemy.nextSpawnAt = shiftT + 10 + Math.random() * 15;
-  }
+  
+  enemy.active = true;
+  enemy.x = spawnX;
+  enemy.y = GROUND_Y;
+  enemy.vx = 0; enemy.vy = 0;
+  enemy.facing = -1; // Завжди дивиться вліво
+  enemy.onGround = true; enemy.animT = 0;
+  enemy.pushCooldown = 0; enemy.attackT = 0;
+  enemy.targetShop = null;
+  enemy.stealTimer = 0;
+  enemy.nextSpawnAt = shiftT + 20;
 }
 
 function updateOrders(dt){
@@ -1572,35 +1558,57 @@ function render(){
 /* ----- Rain effect (screen space) ----- */
 function makeRainDrops(){
   rainDrops = [];
-  const count = Math.round(W / 6);
+  const count = Math.round(W / 4); // Більше крапель (було W/6)
   for(let i = 0; i < count; i++){
     rainDrops.push({
       x: Math.random() * (W + 120) - 60,
       y: Math.random() * H,
-      len: 9 + Math.random() * 14,
-      spd: 650 + Math.random() * 450
+      len: 12 + Math.random() * 18, // Довші краплі
+      spd: 700 + Math.random() * 500 // Швидші
     });
   }
 }
 function updateRain(dt){
+  const TRANSITION_DUR = 3.0; // 3 секунди на появу/зникнення
+  
+  // Оновлення переходу появи (працює і при старті, і коли активний)
+  if(rainTransitionDir === 1){
+    rainTransition = Math.min(1, rainTransition + dt / TRANSITION_DUR);
+    if(rainTransition >= 1) rainTransitionDir = 0;
+  }
+  
   if(!rainActive){
     if(shiftT >= rainNextAt){
+      // Початок переходу появи
       rainActive = true;
-      rainEndAt = shiftT + 12 + Math.random() * 20; // тривалість 12–32 с
+      rainEndAt = shiftT + 15 + Math.random() * 25;
       makeRainDrops();
+      rainTransition = 0;
+      rainTransitionDir = 1; // fade in
       // Під час дощу скутер їде на 10% повільніше
       if(typeof P.vx === 'number') P.vx *= RAIN_SPEED_FACTOR;
-      // Оголошення дощу — випадково один із двох звуків
       playMp3(Math.random() < 0.5 ? rainMp3A : rainMp3B);
     }
     return;
   }
-  if(shiftT >= rainEndAt){
-    rainActive = false;
-    rainNextAt = shiftT + 55 + Math.random() * 110; // наступний через 55–165 с
-    rainDrops = [];
-    return;
+  
+  // Rain active - перевірка кінця
+  if(shiftT >= rainEndAt && rainTransitionDir !== -1){
+    rainTransitionDir = -1; // fade out
   }
+  
+  // Оновлення переходу зникнення
+  if(rainTransitionDir === -1){
+    rainTransition = Math.max(0, rainTransition - dt / TRANSITION_DUR);
+    if(rainTransition <= 0){
+      rainActive = false;
+      rainNextAt = shiftT + 35 + Math.random() * 70;
+      rainDrops = [];
+      rainTransitionDir = 0;
+      return;
+    }
+  }
+  
   for(const d of rainDrops){
     d.y += d.spd * dt;
     d.x -= d.spd * 0.16 * dt;
@@ -1612,14 +1620,16 @@ function updateRain(dt){
   }
 }
 function drawRain(){
-  if(!rainActive) return;
+  if(!rainActive && rainTransition <= 0) return;
   ctx.save();
-  // Легке затемнення сцени під час дощу
-  ctx.fillStyle = 'rgba(30,40,60,0.18)';
+  // Плавне затемнення/розсвічування
+  const darkAlpha = 0.45 * rainTransition;
+  ctx.fillStyle = `rgba(15,25,45,${darkAlpha})`;
   ctx.fillRect(0, 0, W, H);
-  // Падаючі краплі
-  ctx.strokeStyle = 'rgba(195,220,240,0.55)';
-  ctx.lineWidth = 1.3;
+  // Падаючі краплі з плавною прозорістю
+  const dropAlpha = 0.85 * rainTransition;
+  ctx.strokeStyle = `rgba(200,230,255,${dropAlpha})`;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   for(const d of rainDrops){
     ctx.moveTo(d.x, d.y);
@@ -1659,10 +1669,10 @@ function drawParallax(layer, factor, baseY){
       if(x + b.w < -50 || x > W+50) continue;
       const topY = baseY - b.h;
       ctx.fillStyle = b.c;
-      ctx.fillRect(x, topY, b.w, GROUND_Y - topY);
+      ctx.fillRect(x, topY, b.w, H - topY);
       if(b.win){
         ctx.fillStyle = 'rgba(255,240,180,0.35)';
-        for(let wy=topY+18; wy<GROUND_Y-18; wy+=26)
+        for(let wy=topY+18; wy<H-18; wy+=26)
           for(let wx=x+10; wx<x+b.w-12; wx+=22)
             ctx.fillRect(wx, wy, 10, 13);
       }
@@ -2058,6 +2068,7 @@ function startGameCountdown(){
   document.getElementById('pauseScreen').style.display = 'none';
   document.getElementById('endScreen').style.display = 'none';
   document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('rotateWarning').style.display = 'none';
 
   const screen = document.getElementById('countdownScreen');
   const number = document.getElementById('countdownNumber');
@@ -2084,6 +2095,9 @@ function startGameCountdown(){
 document.getElementById('restartBtn').onclick = startGameCountdown;
 document.getElementById('playAgainBtn').onclick = startGameCountdown;
 document.getElementById('startBtn').onclick = startGameCountdown;
+document.getElementById('rotateSkipBtn').onclick = () => {
+  document.getElementById('rotateWarning').style.display = 'none';
+};
 document.getElementById('fullScreenBtn').onclick = () => {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(err => {
@@ -2106,6 +2120,15 @@ addEventListener('resize', scheduleFitCanvas);
 addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
 fitCanvas();
 
+// Ініціалізація стану світу для рендеру під час таймера
+rebuildLevelHeights();
+Object.assign(P, {
+  x: 150, y: GROUND_Y, vx: 0, vy: 0, facing: 1, onGround: true, standOn: null,
+  animT: 0, coyote: 0, jumpBuf: 0, landT: 0, prevY: GROUND_Y, accelerating: false, boostT: 0
+});
+cp = {x: 150, y: GROUND_Y};
+camX = 0;
+
 let last = performance.now(), acc = 0, lastRender = 0;
 function frame(t){
   requestAnimationFrame(frame);
@@ -2123,7 +2146,8 @@ function frame(t){
     lastRender = t;
   }
 }
-resetGame(); running = false;
+// Не викликаємо resetGame() тут — він викликається в кінці відліку
+running = false;
 const startScreen = document.getElementById('startScreen');
 startScreen.style.display = 'flex';
 setTimeout(() => startScreen.classList.add('dimmed'), 50);
