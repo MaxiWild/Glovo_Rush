@@ -836,6 +836,7 @@ function hitTestButton(x, y, prevBtn){
 
 // Перерахувати стан touchState за всіма активними пальцями.
 function recomputeTouchState(){
+  const prevJump = touchState.jump;
   let l = false, r = false, j = false;
   const zoneHint = { left: false, right: false, jump: false };
 
@@ -848,9 +849,12 @@ function recomputeTouchState(){
     else if(hit.btn === 'jump')  { j = true; if(!hit.exact) zoneHint.jump  = true; }
   }
 
-  // Jump buffer is handled in main loop based on touchState.jump
+  if(j && !prevJump && P && P.jumpBuf !== undefined){
+    P.jumpBuf = JUMP_BUFFER;
+  }
+
   // Відпускання jump під час підйому — коротший стрибок
-  if(!j && touchState.jump && P && P.vy < 0){
+  if(!j && prevJump && P && P.vy < 0){
     P.vy *= 0.45;
   }
 
@@ -878,15 +882,11 @@ function onPointerDown(e){
   // Ігноруємо кліки по UI-кнопках (пауза/рестарт тощо)
   if(e.target && e.target.closest && e.target.closest('button')) return;
 
+  e.preventDefault();
   initAudio();
   refreshBtnRects();
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: null });
   recomputeTouchState();
-
-  // Блокуємо скрол/зум тільки якщо палець у зоні якоїсь кнопки
-  if(hitTestButton(e.clientX, e.clientY, null)){
-    e.preventDefault();
-  }
 }
 
 function onPointerMove(e){
@@ -1171,6 +1171,14 @@ function update(dt){
     }
   }
   if(P.standOn) P.x += P.standOn.dx;
+
+  if(wasGround && !P.onGround && P.vy >= 0){
+    P.coyote = COYOTE;
+  } else if(P.onGround){
+    P.coyote = 0;
+  } else if(P.coyote > 0){
+    P.coyote = Math.max(0, P.coyote - dt);
+  }
 
   if(!wasGround && P.onGround){
     P.landT = 0.24; sfx.land();
