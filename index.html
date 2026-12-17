@@ -48,7 +48,8 @@
   button:active { transform:scale(0.96); }
   button.ghost { background:rgba(255,255,255,.15); color:#fff; }
 
-  .icon-btn { width: 50px; height: 50px; padding: 0; font-size: 28px; display: flex; align-items: center; justify-content: center; background:#FFC107; color:#222; border-radius: 10px; border: none; cursor: pointer; transition: transform .08s; line-height: 50px; overflow: hidden; }
+  .icon-btn { width: 50px; height: 50px; padding: 0; display: flex; align-items: center; justify-content: center; background:#FFC107; color:#222; border-radius: 10px; border: none; cursor: pointer; transition: transform .08s; overflow: hidden; }
+  .icon-btn svg { width: 28px; height: 28px; display: block; }
 
   @media (pointer: coarse) {
     #hint { display: block; }
@@ -267,9 +268,9 @@
       <div class="stats-row">Delivered: <span id="delivered">0/10</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span></div>
     </div>
     <div class="panel" id="btns">
-      <button class="icon-btn" id="pauseBtn">||</button>
-      <button class="icon-btn" id="restartBtn">↺</button>
-      <button class="icon-btn" id="fsBtn">▢</button>
+      <button class="icon-btn" id="pauseBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13,19V5h6V19H13ZM5,19V5h6V19H5Zm10-2h2V7H15V17ZM7,17H9V7H7V17ZM7,7V17V7Zm8,0V17V7Z"/></svg></button>
+      <button class="icon-btn" id="restartBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,20q-3.35,0-5.68-2.32T4,12T6.33,6.32T12,4q1.73,0 3.3,0.71Q16.88,5.43 18,6.75V4h2v7H13V9h4.2q-0.8-1.4-2.19-2.2T12,6Q9.5,6 7.75,7.75T6,12t1.75,4.25T12,18q1.93,0 3.48-1.1T17.65,14h2.1q-0.7,2.65-2.85,4.32T12,20Z"/></svg></button>
+      <button class="icon-btn" id="fsBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3,21V16H5v3H8v2H3Zm13,0V19h3V16h2v5H16ZM3,8V3H8V5H5V8H3ZM19,8V5H16V3h5V8H19Z"/></svg></button>
     </div>
     <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause</div>
   </div>
@@ -847,10 +848,7 @@ function recomputeTouchState(){
     else if(hit.btn === 'jump')  { j = true; if(!hit.exact) zoneHint.jump  = true; }
   }
 
-  // Jump: реагуємо на перехід false -> true (як подія)
-  if(j && !touchState.jump && P && P.jumpBuf !== undefined){
-    P.jumpBuf = JUMP_BUFFER;
-  }
+  // Jump buffer is handled in main loop based on touchState.jump
   // Відпускання jump під час підйому — коротший стрибок
   if(!j && touchState.jump && P && P.vy < 0){
     P.vy *= 0.45;
@@ -959,7 +957,7 @@ const bldNear = genLayer(9876, 14, 160, 330, ['#5d7f9e','#6b8aa8','#527492','#75
 const STEP = 1/60, GRAV = 1500, JUMP_V = 650, MAX_SPD = 340,
       BOOST_MULT = 2.3, BOOST_TIME = 1.5,
       ACCEL = 900, BRAKE = 1500, FRICTION = 650, AIR_ACCEL = 520,
-      COYOTE = 0.10, JUMP_BUFFER = 0.12, CAPACITY = 3, PATIENCE = 90,
+      COYOTE = 0.15, JUMP_BUFFER = 0.20, CAPACITY = 3, PATIENCE = 90,
       GOAL_DELIVERIES = 10,
       BASE_PAY_PLN = 7.5, MAX_TIP_PLN = 6.0, FALL_PENALTY_PLN = 2.5;
 
@@ -1140,13 +1138,17 @@ function update(dt){
     pad.wasInside = inside;
   }
 
-  // Пряма перевірка клавіш/тачу для стрибка (якщо натиснуто і гравець на землі — стрибає)
+  // Пряма перевірка клавіш/тачу для стрибка — використовує jump buffer і coyote time
   const jumpPressed = keys['w'] || keys['arrowup'] || keys[' '] || touchState.jump;
-  if(jumpPressed && P.onGround){
+  // Jump if: pressed AND (on ground OR coyote time) OR jump buffer active AND (on ground OR coyote time)
+  const canJump = (P.onGround || P.coyote > 0);
+  if((jumpPressed || P.jumpBuf > 0) && canJump){
     P.vy = -JUMP_V; P.jumpBuf = 0; P.coyote = 0; P.onGround = false; P.standOn = null;
     sfx.jump();
     for(let i=0;i<5;i++) spawnParticle(P.x, P.y, '#c9b18a', 80);
   }
+  // Decrease jump buffer each frame
+  if(P.jumpBuf > 0) P.jumpBuf -= dt;
 
   P.prevY = P.y;
   P.vy = Math.min(950, P.vy + GRAV*dt);
