@@ -48,7 +48,7 @@
   button:active { transform:scale(0.96); }
   button.ghost { background:rgba(255,255,255,.15); color:#fff; }
 
-  .icon-btn { width: 50px; height: 50px; padding: 0; font-size: 40px; display: flex; align-items: center; justify-content: center; background:#FFC107; color:#222; border-radius: 10px; border: none; cursor: pointer; transition: transform .08s; line-height: 50px; overflow: hidden; }
+  .icon-btn { width: 50px; height: 50px; padding: 0; font-size: 28px; display: flex; align-items: center; justify-content: center; background:#FFC107; color:#222; border-radius: 10px; border: none; cursor: pointer; transition: transform .08s; line-height: 50px; overflow: hidden; }
 
   @media (pointer: coarse) {
     #hint { display: block; }
@@ -62,7 +62,7 @@
     display:none; position:absolute; inset:0; pointer-events:none; z-index:6;
   }
   .touch-group {
-    position:absolute; bottom:max(18px, env(safe-area-inset-bottom)); display:flex; gap:14px; pointer-events:none;
+    position:absolute; bottom:max(18px, env(safe-area-inset-bottom)); display:flex; gap:18px; pointer-events:none;
   }
   .touch-left { left:max(18px, env(safe-area-inset-left)); }
   .touch-right { right:max(18px, env(safe-area-inset-right)); }
@@ -101,7 +101,7 @@
   @media (max-height: 440px) and (pointer: coarse) {
     .tbtn { width:56px; height:56px; font-size:22px; border-radius:14px; }
     .tbtn.jump-btn { width:72px; height:56px; font-size:14px; }
-    .touch-group { bottom:max(10px, env(safe-area-inset-bottom)); gap:10px; }
+    .touch-group { bottom:max(10px, env(safe-area-inset-bottom)); gap:18px; }
   }
 
   /* ---------- Screens ---------- */
@@ -267,9 +267,9 @@
       <div class="stats-row">Delivered: <span id="delivered">0/10</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span></div>
     </div>
     <div class="panel" id="btns">
-      <button class="icon-btn" id="pauseBtn">⏸</button>
-      <button class="icon-btn" id="restartBtn">↻</button>
-      <button class="icon-btn" id="fsBtn">⛶</button>
+      <button class="icon-btn" id="pauseBtn">||</button>
+      <button class="icon-btn" id="restartBtn">↺</button>
+      <button class="icon-btn" id="fsBtn">▢</button>
     </div>
     <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause</div>
   </div>
@@ -768,6 +768,8 @@ const btnJumpEl  = document.getElementById('btnJump');
 
 // Наскільки далеко від центру кнопки ще реагуємо (CSS-пікселі).
 const TOUCH_PAD = 70;
+// Jump button gets extra sensitivity
+const TOUCH_PAD_JUMP = 100;
 // Гістерезис: бонус для поточної кнопки, щоб палець не «стрибав»
 // між сусідніми кнопками при найменшому русі.
 const HIT_HYSTERESIS = 18;
@@ -806,8 +808,9 @@ function hitTestButton(x, y, prevBtn){
   for(const name of ['jump', 'left', 'right']){
     const rect = btnRects[name];
     if(!rect) continue;
+    const pad = name === 'jump' ? TOUCH_PAD_JUMP : TOUCH_PAD;
     const d = distToRect(rect, x, y);
-    if(d <= TOUCH_PAD){
+    if(d <= pad){
       candidates.push({ name, d, rect });
     }
   }
