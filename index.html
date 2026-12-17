@@ -251,28 +251,56 @@
   #countdownNumber { font-size:clamp(88px,22vw,160px); line-height:1; font-weight:900; color:#FFC107; text-shadow:0 7px 0 #9b6b00, 0 0 28px rgba(255,193,7,.35); }
   #countdownCaption { font-size:clamp(15px,3vw,22px); font-weight:800; letter-spacing:4px; }
   kbd { background:#333; border:1px solid #555; border-radius:4px; padding:1px 6px; font-size:12px; }
+  /* ---------- Language selector ---------- */
+  #startScreen #langWrap {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    z-index: 5;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  }
+  #startScreen #langBtn {
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.3);
+    color: #fff; border-radius: 8px; padding: 8px 14px;
+    font-weight: 700; font-size: 13px; cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+  #startScreen #langMenu {
+    display: flex; flex-direction: column; gap: 2px;
+    background: rgba(12,14,20,.92);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 10px; padding: 4px; min-width: 140px;
+  }
+  #startScreen #langMenu[hidden] { display: none; }
+  #startScreen #langMenu button {
+    background: transparent; color: #fff; text-align: left;
+    padding: 9px 12px; font-size: 14px; border-radius: 7px;
+  }
+  #startScreen #langMenu button:hover { background: rgba(255,255,255,.14); transform: none; }
+  #startScreen #langMenu button.active { background: #FFC107; color: #222; }
 </style>
 </head>
 <body>
 <div id="rotateWarning" aria-hidden="true">
   <div style="font-size: 64px; line-height: 1;">🔄</div>
-  <p style="font-size: clamp(16px, 4vw, 22px); max-width: 300px;">Please rotate your device to landscape mode to play</p>
-  <button id="rotateSkipBtn" style="margin-top: 20px; padding: 12px 28px; background: #FFC107; border: none; border-radius: 50px; color: #1a1a2e; font-size: clamp(14px, 3vw, 18px); font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255,193,7,.4);">Play Anyway</button>
+  <p data-i18n="rotate" style="font-size: clamp(16px, 4vw, 22px); max-width: 300px;">Please rotate your device to landscape mode to play</p>
+  <button id="rotateSkipBtn" data-i18n="playAnyway" style="margin-top: 20px; padding: 12px 28px; background: #FFC107; border: none; border-radius: 50px; color: #1a1a2e; font-size: clamp(14px, 3vw, 18px); font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255,193,7,.4);">Play Anyway</button>
 </div>
 <div id="wrap"><div id="stage">
   <canvas id="c"></canvas>
 
   <div id="hud">
     <div class="panel" id="stats">
-      <div class="stats-row">Earned <b id="earnings">0.00 zł</b></div>
-      <div class="stats-row">Delivered: <span id="delivered">0/10</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span></div>
+      <div class="stats-row"><span data-i18n="earned">Earned</span> <b id="earnings">0.00 zł</b></div>
+      <div class="stats-row"><span data-i18n="delivered">Delivered</span>: <span id="delivered">0/10</span> &nbsp;|&nbsp; <span data-i18n="shift">Shift</span>: <span id="shiftTime">0:00</span></div>
     </div>
     <div class="panel" id="btns">
       <button class="icon-btn" id="pauseBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13,19V5h6V19H13ZM5,19V5h6V19H5Zm10-2h2V7H15V17ZM7,17H9V7H7V17ZM7,7V17V7Zm8,0V17V7Z"/></svg></button>
       <button class="icon-btn" id="restartBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,20q-3.35,0-5.68-2.32T4,12T6.33,6.32T12,4q1.73,0 3.3,0.71Q16.88,5.43 18,6.75V4h2v7H13V9h4.2q-0.8-1.4-2.19-2.2T12,6Q9.5,6 7.75,7.75T6,12t1.75,4.25T12,18q1.93,0 3.48-1.1T17.65,14h2.1q-0.7,2.65-2.85,4.32T12,20Z"/></svg></button>
       <button class="icon-btn" id="fsBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3,21V16H5v3H8v2H3Zm13,0V19h3V16h2v5H16ZM3,8V3H8V5H5V8H3ZM19,8V5H16V3h5V8H19Z"/></svg></button>
     </div>
-    <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause</div>
+    <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> <span data-i18n="ride">ride</span> &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> <span data-i18n="jump">jump</span> &nbsp; <kbd>R</kbd> <span data-i18n="restart">restart</span> &nbsp; <kbd>P</kbd> <span data-i18n="pause">pause</span></div>
   </div>
 
   <div id="touchControls" aria-hidden="true">
@@ -281,7 +309,7 @@
       <div class="tbtn" id="btnRight">→</div>
     </div>
     <div class="touch-group touch-right">
-      <div class="tbtn jump-btn" id="btnJump">JUMP</div>
+      <div class="tbtn jump-btn" id="btnJump" data-i18n="jumpBtn">JUMP</div>
     </div>
   </div>
 </div>
@@ -289,28 +317,37 @@
 
   <div class="screen" id="startScreen">
     <div class="dim-overlay"></div>
-    <button id="fullScreenBtn" class="top-right-btn">⛶ Fullscreen</button>
+    <div id="langWrap">
+      <button id="langBtn" type="button">🌐 <span id="langCur">English</span></button>
+      <div id="langMenu" hidden>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="pl">Polski</button>
+        <button type="button" data-lang="uk">Українська</button>
+        <button type="button" data-lang="ru">Русский</button>
+      </div>
+    </div>
+    <button id="fullScreenBtn" class="top-right-btn" data-i18n="fullscreen">⛶ Fullscreen</button>
     <div id="startTopHalf">
       <img src="logo.png" alt="Globo Rush" id="startLogo">
     </div>
     <div id="startBottomHalf">
-      <button id="startBtn">Start Delivery</button>
+      <button id="startBtn" data-i18n="start">Start Delivery</button>
     </div>
   </div>
 
   <div class="screen" id="countdownScreen" aria-live="assertive">
     <div id="countdownNumber">3</div>
-    <div id="countdownCaption">GET READY!</div>
+    <div id="countdownCaption" data-i18n="getReady">GET READY!</div>
   </div>
 
   <div class="screen" id="pauseScreen">
-    <button id="resumeBtn">Resume</button>
+    <button id="resumeBtn" data-i18n="resume">Resume</button>
   </div>
 
   <div class="screen" id="endScreen">
-  <h1>🏁 SHIFT COMPLETE</h1>
+  <h1 data-i18n="shiftComplete">🏁 SHIFT COMPLETE</h1>
   <div class="result-card">
-    <div style="font-size:14px; opacity:.8;">TIME TO COMPLETE 10 ORDERS</div>
+    <div data-i18n="timeToComplete" style="font-size:14px; opacity:.8;">TIME TO COMPLETE 10 ORDERS</div>
     <div class="rate-highlight" id="completionTime"
          style="font-size:clamp(48px,10vw,68px); color:#FFC107;">
       00:00
@@ -320,19 +357,86 @@
     </div>
     <div style="height:1px;background:rgba(255,255,255,.2);margin:5px 0;"></div>
     <div class="result-sub">
-      Total earned: <b id="finalEarnings">0.00 zł</b>
+      <span data-i18n="totalEarned">Total earned:</span> <b id="finalEarnings">0.00 zł</b>
     </div>
     <div class="result-sub">
-      Average per order: <b id="averageEarnings">0.00 zł</b>
+      <span data-i18n="avgOrder">Average per order:</span> <b id="averageEarnings">0.00 zł</b>
     </div>
   </div>
-  <button id="playAgainBtn"
+  <button id="playAgainBtn" data-i18n="playAgain"
           style="font-size:17px;padding:12px 26px;">
     Play Again
   </button>
 </div>
 
 <script>
+/* ===== Localization ===== */
+const I18N = {
+  en: {
+    rotate:'Please rotate your device to landscape mode to play', playAnyway:'Play Anyway',
+    earned:'Earned', delivered:'Delivered', shift:'Shift',
+    ride:'ride', jump:'jump', restart:'restart', pause:'pause', jumpBtn:'JUMP',
+    start:'Start Delivery', fullscreen:'⛶ Fullscreen', getReady:'GET READY!', resume:'Resume',
+    shiftComplete:'🏁 SHIFT COMPLETE', timeToComplete:'TIME TO COMPLETE {n} ORDERS',
+    summary:'Successfully delivered {d}/{n} orders',
+    totalEarned:'Total earned:', avgOrder:'Average per order:', playAgain:'Play Again',
+    stolen:'💸 Stolen!', order:'ORDER ({a}/{b})', pickup:'PICKUP', dropoff:'DROP-OFF', drop:'DROP'
+  },
+  pl: {
+    rotate:'Obróć urządzenie do trybu poziomego, aby zagrać', playAnyway:'Graj mimo to',
+    earned:'Zarobiono', delivered:'Dostarczono', shift:'Zmiana',
+    ride:'jazda', jump:'skok', restart:'restart', pause:'pauza', jumpBtn:'SKOK',
+    start:'Zacznij dostawę', fullscreen:'⛶ Pełny ekran', getReady:'BĄDŹ GOTÓW!', resume:'Wznów',
+    shiftComplete:'🏁 ZMIANA ZAKOŃCZONA', timeToComplete:'CZAS REALIZACJI {n} ZAMÓWIEŃ',
+    summary:'Pomyślnie dostarczono {d}/{n} zamówień',
+    totalEarned:'Łącznie zarobiono:', avgOrder:'Średnio za zamówienie:', playAgain:'Zagraj ponownie',
+    stolen:'💸 Skradziono!', order:'ZAMÓWIENIE ({a}/{b})', pickup:'ODBIÓR', dropoff:'DOSTAWA', drop:'DOSTARCZ'
+  },
+  uk: {
+    rotate:'Поверніть пристрій у горизонтальний режим, щоб грати', playAnyway:'Все одно грати',
+    earned:'Зароблено', delivered:'Доставлено', shift:'Зміна',
+    ride:'їхати', jump:'стрибок', restart:'перезапуск', pause:'пауза', jumpBtn:'СТРИБОК',
+    start:'Почати доставку', fullscreen:'⛶ На весь екран', getReady:'ГОТУЙСЯ!', resume:'Продовжити',
+    shiftComplete:'🏁 ЗМІНУ ЗАВЕРШЕНО', timeToComplete:'ЧАС НА {n} ЗАМОВЛЕНЬ',
+    summary:'Успішно доставлено {d}/{n} замовлень',
+    totalEarned:'Всього зароблено:', avgOrder:'У середньому за замовлення:', playAgain:'Грати знову',
+    stolen:'💸 Вкрадено!', order:'ЗАМОВЛЕННЯ ({a}/{b})', pickup:'ЗАБРАТИ', dropoff:'ДОСТАВКА', drop:'ДОСТАВИТИ'
+  },
+  ru: {
+    rotate:'Поверните устройство в горизонтальный режим, чтобы играть', playAnyway:'Всё равно играть',
+    earned:'Заработано', delivered:'Доставлено', shift:'Смена',
+    ride:'ехать', jump:'прыжок', restart:'перезапуск', pause:'пауза', jumpBtn:'ПРЫЖОК',
+    start:'Начать доставку', fullscreen:'⛶ Во весь экран', getReady:'ГОТОВЬСЯ!', resume:'Продолжить',
+    shiftComplete:'🏁 СМЕНА ЗАВЕРШЕНА', timeToComplete:'ВРЕМЯ НА {n} ЗАКАЗОВ',
+    summary:'Успешно доставлено {d}/{n} заказов',
+    totalEarned:'Всего заработано:', avgOrder:'В среднем за заказ:', playAgain:'Играть снова',
+    stolen:'💸 Украдено!', order:'ЗАКАЗ ({a}/{b})', pickup:'ЗАБРАТЬ', dropoff:'ДОСТАВКА', drop:'ДОСТАВИТЬ'
+  }
+};
+const LANG_NAMES = { en:'English', pl:'Polski', uk:'Українська', ru:'Русский' };
+let curLang = 'en';
+function tr(key, vars){
+  const d = I18N[curLang] || I18N.en;
+  const s = (d[key] != null) ? d[key] : I18N.en[key];
+  if(s == null) return key;
+  const v = Object.assign({ n: GOAL_DELIVERIES }, vars || {});
+  return s.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m));
+}
+function applyLang(){
+  document.documentElement.lang = curLang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n); });
+  const cur = document.getElementById('langCur');
+  if(cur) cur.textContent = LANG_NAMES[curLang];
+  document.querySelectorAll('#langMenu button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === curLang);
+  });
+}
+function detectLang(){
+  try { const s = localStorage.getItem('globoLang'); if(s && I18N[s]) return s; } catch(e){}
+  const n = ((navigator.language || 'en') + '').slice(0, 2).toLowerCase();
+  return I18N[n] ? n : 'en';
+}
+/* ===== /Localization ===== */
 "use strict";
 
 /* ---------- [1] Setup & full-screen dynamic sizing ---------- */
@@ -1027,7 +1131,7 @@ function finishShift(){
 
   document.getElementById('completionTime').textContent = formatTime(shiftT);
   document.getElementById('endSummary').textContent =
-    `Successfully delivered ${delivered}/${GOAL_DELIVERIES} orders`;
+    tr('summary', { d: delivered, n: GOAL_DELIVERIES });
   document.getElementById('finalEarnings').textContent = formatPLN(earningsPLN);
   // [OPT] Захист від ділення на 0
   document.getElementById('averageEarnings').textContent =
@@ -1378,7 +1482,7 @@ function updateEnemy(dt){
         enemy.stealTimer = 1.5;
         enemy.attackT = 0.45;
         sfx.steal();
-        popups.push({x:s.x, y:s.y-60, txt:'💸 Stolen!', t:1.2, c:'#ff6b6b'});
+        popups.push({x:s.x, y:s.y-60, txt:tr('stolen'), t:1.2, c:'#ff6b6b'});
         break;
       }
     }
@@ -1450,7 +1554,7 @@ function updateOrders(dt){
       popups.push({
         x:s.x,
         y:GROUND_Y-145,
-        txt:`ORDER (${orders.length}/${CAPACITY})`,
+        txt:tr('order', { a: orders.length, b: CAPACITY }),
         t:1.3,
         c:'#FFC107'
       });
@@ -1766,7 +1870,7 @@ function drawShop(s){
     ctx.fillRect(s.x-70+i*20, y-150, 20, 22); }
   ctx.fillStyle='#222'; ctx.font='bold 13px Arial'; ctx.textAlign='center';
   if (s.pending.length > 0) {
-    ctx.fillText('🍔 PICKUP', s.x, y-158);
+    ctx.fillText('🍔 ' + tr('pickup'), s.x, y-158);
   }
   s.pending.forEach((o,i)=>{
     const bob = Math.sin(shiftT*3 + i)*5;
@@ -1801,7 +1905,7 @@ function drawCustomer(c){
   
   if (here.length > 0) {
     ctx.fillStyle='#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
-    ctx.fillText('📦 DROP-OFF', c.x, y-140);
+    ctx.fillText('📦 ' + tr('dropoff'), c.x, y-140);
   }
 
   here.forEach((o,i)=>{
@@ -2015,7 +2119,7 @@ function drawIndicator(){
       objectives.push({
         x: order.target.x,
         y: order.target.y,
-        label: `DROP`,
+        label: tr('drop'),
         color: '#7CFC90',
         type: 'drop'
       });
@@ -2028,7 +2132,7 @@ function drawIndicator(){
         objectives.push({
           x: shop.x,
           y: GROUND_Y,
-          label: shop.pending.length > 1 ? `PICKUP x${shop.pending.length}` : 'PICKUP',
+          label: shop.pending.length > 1 ? `${tr('pickup')} x${shop.pending.length}` : tr('pickup'),
           color: '#FFC107',
           type: 'pickup',
           shopIndex: index
@@ -2153,7 +2257,7 @@ function startGameCountdown(){
   const caption = document.getElementById('countdownCaption');
   let seconds = 3;
   number.textContent = seconds;
-  caption.textContent = 'GET READY!';
+  caption.textContent = tr('getReady');
   screen.style.display = 'flex';
   playMp3(Math.random() < 0.5 ? startMp3 : startMp3Alt);
 
@@ -2229,6 +2333,25 @@ running = false;
 const startScreen = document.getElementById('startScreen');
 startScreen.style.display = 'flex';
 setTimeout(() => startScreen.classList.add('dimmed'), 50);
+
+// ===== Language selector wiring =====
+(function(){
+  const btn = document.getElementById('langBtn');
+  const menu = document.getElementById('langMenu');
+  btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; };
+  menu.querySelectorAll('button').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation();
+      curLang = b.dataset.lang;
+      try { localStorage.setItem('globoLang', curLang); } catch(err){}
+      applyLang();
+      menu.hidden = true;
+    };
+  });
+  document.addEventListener('click', () => { menu.hidden = true; });
+  curLang = detectLang();
+  applyLang();
+})();
 
 // Request landscape orientation on mobile
 function requestLandscape() {
