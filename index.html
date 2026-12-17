@@ -33,20 +33,23 @@
     position:absolute; background:rgba(20,22,30,.72); border:1px solid rgba(255,255,255,.15);
     border-radius:10px; padding:8px 14px; backdrop-filter:blur(3px);
   }
-  #stats { top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); font-size:14px; line-height:1.5; }
+  #stats { top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); font-size:14px; line-height:1.5; height: 72px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; }
   #stats b { color:#FFC107; font-size:18px; }
-  #slots { top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
-  .slot-label { font-size:12px; font-weight:700; opacity:.85; margin-right:2px; }
-  .slot { width:22px; height:22px; border-radius:6px; border:2px dashed rgba(124,252,144,.65); background:rgba(124,252,144,.10); transition:transform .15s; }
-  .slot.full { border-style:solid; border-color:#7CFC90; box-shadow:0 0 8px rgba(124,252,144,.75); transform:scale(1.05); }
-  #btns { top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); display:flex; gap:8px; pointer-events:auto; }
+  .stats-row { display: flex; align-items: center; gap: 8px; }
+  .stats-row:first-child { margin-bottom: 4px; }
+  #btns { top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); display:flex; gap:8px; pointer-events:auto; height: 72px; align-items: center; }
+  #hint { top:max(100px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); font-size:12px; line-height:1.4; }
   button {
+    
     cursor:pointer; border:none; border-radius:8px; padding:8px 16px; font-weight:700;
     font-size:14px; background:#FFC107; color:#222; transition:transform .08s;
   }
   button:hover { transform:scale(1.05); }
   button:active { transform:scale(0.96); }
   button.ghost { background:rgba(255,255,255,.15); color:#fff; }
+
+  .icon-btn { width: 50px; height: 50px; padding: 0; font-size: 40px; display: flex; align-items: center; justify-content: center; background:#FFC107; color:#222; border-radius: 10px; border: none; cursor: pointer; transition: transform .08s; line-height: 50px; overflow: hidden; }
+
   @media (pointer: coarse) {
     #hint { display: block; }
   }
@@ -89,15 +92,13 @@
     #touchControls { display:block; }
     #hint { display:none; }
     .panel { padding:6px 10px; border-radius:8px; }
-    #stats { top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); font-size:12px; line-height:1.35; }
-    #stats b { font-size:15px; }
-    #slots { top:54px; left:max(8px, env(safe-area-inset-left)); transform:none; gap:5px; }
-    .slot { width:16px; height:16px; border-radius:4px; }
-    #btns { top:max(8px, env(safe-area-inset-top)); right:max(8px, env(safe-area-inset-right)); gap:6px; }
+    #stats { top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); font-size:12px; line-height:1.35; height: 72px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
+    #btns { top:max(8px, env(safe-area-inset-top)); right:max(8px, env(safe-area-inset-right)); gap:6px; height: 72px; align-items: center; }
+    #hint { top:max(90px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); font-size:10px; line-height:1.35; }
     #btns button { padding:6px 10px; font-size:12px; }
+    
   }
   @media (max-height: 440px) and (pointer: coarse) {
-    #slots { top:max(8px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); }
     .tbtn { width:56px; height:56px; font-size:22px; border-radius:14px; }
     .tbtn.jump-btn { width:72px; height:56px; font-size:14px; }
     .touch-group { bottom:max(10px, env(safe-area-inset-bottom)); gap:10px; }
@@ -262,13 +263,13 @@
 
   <div id="hud">
     <div class="panel" id="stats">
-      Earned <b id="earnings">0.00 zł</b><br>
-      Delivered: <span id="delivered">0/10</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span>
+      <div class="stats-row">Earned <b id="earnings">0.00 zł</b></div>
+      <div class="stats-row">Delivered: <span id="delivered">0/10</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span></div>
     </div>
-    <div class="panel" id="slots"></div>
     <div class="panel" id="btns">
-      <button class="ghost" id="pauseBtn">⏸ Pause</button>
-      <button id="restartBtn">↻ Restart</button>
+      <button class="icon-btn" id="pauseBtn">⏸</button>
+      <button class="icon-btn" id="restartBtn">↻</button>
+      <button class="icon-btn" id="fsBtn">⛶</button>
     </div>
     <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause</div>
   </div>
@@ -302,7 +303,6 @@
   </div>
 
   <div class="screen" id="pauseScreen">
-    <h1>Paused</h1>
     <button id="resumeBtn">Resume</button>
   </div>
 
@@ -1548,6 +1548,7 @@ function render(){
   drawWorld();
   drawParticles();
   drawRider();
+  drawPlayerSlots();
   drawEnemy();
   drawPopups();
   drawIndicator();
@@ -1751,7 +1752,9 @@ function drawShop(s){
   for(let i=0;i<7;i++){ ctx.fillStyle = i%2 ? '#f2f2f2' : '#d84b2f';
     ctx.fillRect(s.x-70+i*20, y-150, 20, 22); }
   ctx.fillStyle='#222'; ctx.font='bold 13px Arial'; ctx.textAlign='center';
-  ctx.fillText('🍔 PICKUP', s.x, y-158);
+  if (s.pending.length > 0) {
+    ctx.fillText('🍔 PICKUP', s.x, y-158);
+  }
   s.pending.forEach((o,i)=>{
     const bob = Math.sin(shiftT*3 + i)*5;
     const mx = s.x + (i - (s.pending.length - 1) / 2) * 44, my = y - 195 + bob;
@@ -1782,8 +1785,11 @@ function drawCustomer(c){
   ctx.fillStyle='#4a6b8a'; ctx.fillRect(c.x-40, y-84, 80, 84);
   ctx.strokeStyle='#2c4258'; ctx.lineWidth=3; ctx.strokeRect(c.x-40, y-84, 80, 84);
   ctx.fillStyle='#2c4258'; ctx.fillRect(c.x-16, y-52, 32, 52);
-  ctx.fillStyle='#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
-  ctx.fillText('📦 DROP-OFF', c.x, y-92);
+  
+  if (here.length > 0) {
+    ctx.fillStyle='#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
+    ctx.fillText('📦 DROP-OFF', c.x, y-140);
+  }
 
   here.forEach((o,i)=>{
     const bob = Math.sin(shiftT*4+i)*4;
@@ -1881,46 +1887,122 @@ function drawRider(){
 }
 
 /* ----- Enemy renderer (vladimir_x_sprite.png) ----- */
-function drawEnemy(){
-  if(!enemy.active) return;
+
+/* ----- Enemy renderer (vladimir_x_sprite.png) ----- */
+
+/* ----- Enemy renderer (vladimir_x_sprite.png) ----- */
+
+function drawEnemy() {
+  if (!enemy.active) return;
+
   ctx.save();
   ctx.translate(enemy.x, enemy.y);
   ctx.scale(enemy.facing, 1);
 
-  if(enemySheetReady && enemySheet){
+  if (enemySheetReady && enemySheet) {
     let f;
-    if(enemy.attackT > 0){
-      f = ENEMY_FRAMES.attack[Math.floor(enemy.animT * 12) % ENEMY_FRAMES.attack.length];
-    } else if(!enemy.onGround){
-      f = ENEMY_FRAMES.jump[enemy.vy < -140 ? 0 : (enemy.vy < 140 ? 1 : 2)];
-    } else if(Math.abs(enemy.vx) > 25){
-      f = ENEMY_FRAMES.move[Math.floor(enemy.animT * 12) % ENEMY_FRAMES.move.length];
+    let isJumpFrame = false;
+
+    if (enemy.attackT > 0) {
+      f = ENEMY_FRAMES.attack[
+        Math.floor(enemy.animT * 12) % ENEMY_FRAMES.attack.length
+      ];
+    } else if (!enemy.onGround) {
+      isJumpFrame = true;
+
+      const jumpIndex =
+        enemy.vy < -140 ? 0 :
+        enemy.vy < 140 ? 1 : 2;
+
+      f = ENEMY_FRAMES.jump[jumpIndex];
+    } else if (Math.abs(enemy.vx) > 25) {
+      f = ENEMY_FRAMES.move[
+        Math.floor(enemy.animT * 12) % ENEMY_FRAMES.move.length
+      ];
     } else {
-      f = ENEMY_FRAMES.idle[Math.floor(enemy.animT * 4) % ENEMY_FRAMES.idle.length];
+      f = ENEMY_FRAMES.idle[
+        Math.floor(enemy.animT * 4) % ENEMY_FRAMES.idle.length
+      ];
     }
-    const drawH = 112;
-    const drawW = drawH * (f.w / f.h);
-    ctx.drawImage(enemySheet, f.x, f.y, f.w, f.h, -drawW * 0.5, -drawH + 8, drawW, drawH);
+
+    
+    const baseH = 112;
+    const drawW = baseH * (f.w / f.h);
+    const offsetY = -baseH + 8;
+
+    // Основний кадр без захоплення напису JUMP
+    ctx.drawImage(
+      enemySheet,
+      f.x, f.y, f.w, f.h,
+      -drawW / 2, offsetY, drawW, baseH
+    );
+
+    // Додаткова верхня частина тільки над головою
+    if (isJumpFrame) {
+      const extraX = 55;
+      const extraW = 55;
+      const extraH = 12;
+
+      ctx.drawImage(
+        enemySheet,
+        f.x + extraX, f.y - extraH, extraW, extraH,
+        -drawW / 2 + drawW * (extraX / f.w),
+        offsetY - baseH * (extraH / f.h),
+        drawW * (extraW / f.w),
+        baseH * (extraH / f.h)
+      );
+    }
+
+
   } else {
-    // Тимчасова заглушка, поки спрайт не завантажився
     ctx.fillStyle = '#4a2f2f';
-    roundRect(-40, -34, 80, 22, 8); ctx.fill();
+    roundRect(-40, -34, 80, 22, 8);
+    ctx.fill();
+
     ctx.fillStyle = '#8d6e63';
-    roundRect(-26, -76, 22, 42, 6); ctx.fill();
+    roundRect(-26, -76, 22, 42, 6);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+
+/* ----- Directional indicators for all active objectives ----- */
+function drawPlayerSlots(){
+  const slotW = 18;
+  const gap = 4;
+  const totalW = CAPACITY * slotW + (CAPACITY - 1) * gap;
+  const startX = P.x - totalW / 2;
+  const startY = P.y - 135;
+
+  ctx.save();
+  for (let i = 0; i < CAPACITY; i++) {
+    const isFull = i < orders.length;
+    ctx.fillStyle = isFull ? 'rgba(124,252,144,0.85)' : 'rgba(20,22,30,0.6)';
+    ctx.strokeStyle = isFull ? '#7CFC90' : 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1.5;
+    
+    ctx.beginPath();
+    roundRect(startX + i * (slotW + gap), startY, slotW, slotW, 4);
+    ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
 }
 
-/* ----- Directional indicators for all active objectives ----- */
 function drawIndicator(){
   const objectives = [];
 
   orders.forEach((order, index) => {
     if(order.target){
+      // Приховуємо індикатор, якщо ми вже знаходимося біля клієнта (в радіусі 150)
+      if (Math.abs(order.target.x - P.x) < 150) return;
+
       objectives.push({
         x: order.target.x,
         y: order.target.y,
-        label: `DROP ${index + 1}`,
+        label: `DROP`,
         color: '#7CFC90',
         type: 'drop'
       });
@@ -2008,43 +2090,17 @@ function drawIndicator(){
 /* ---------- [8] HUD ---------- */
 const elEarnings = document.getElementById('earnings'),
       elDel      = document.getElementById('delivered'),
-      elTime     = document.getElementById('shiftTime'),
-      elSlots    = document.getElementById('slots');
-let hudCache = '';
+      elTime     = document.getElementById('shiftTime');
 // [OPT] DOM-слоти створюються один раз
-let slotLabelEl = null;
-let slotEls = [];
 
-function initSlotDOM(){
-  elSlots.innerHTML = '';
-  slotLabelEl = document.createElement('span');
-  slotLabelEl.className = 'slot-label';
-  elSlots.appendChild(slotLabelEl);
-  slotEls = [];
-  for(let i=0;i<CAPACITY;i++){
-    const d = document.createElement('div');
-    d.className = 'slot';
-    elSlots.appendChild(d);
-    slotEls.push(d);
-  }
-}
-initSlotDOM();
+
+
+
 
 function updateHUD(){
   elEarnings.textContent = formatPLN(earningsPLN);
   elDel.textContent = `${delivered}/${GOAL_DELIVERIES}`;
   elTime.textContent = formatTime(shiftT);
-
-  const key = orders.length + '|' + orders.map(o=>o.color).join(',');
-  if(key !== hudCache){
-    hudCache = key;
-    slotLabelEl.textContent = `${orders.length}/${CAPACITY}`;
-    for(let i=0;i<CAPACITY;i++){
-      const full = i < orders.length;
-      slotEls[i].className = 'slot' + (full ? ' full' : '');
-      slotEls[i].style.background = full ? '#7CFC90' : '';
-    }
-  }
 }
 
 /* ---------- [9] Main loop ---------- */
@@ -2052,6 +2108,15 @@ function togglePause(){
   paused = !paused;
   document.getElementById('pauseScreen').style.display = paused ? 'flex' : 'none';
 }
+
+document.getElementById('fsBtn').onclick = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => console.log(err));
+  } else {
+    document.exitFullscreen();
+  }
+};
+
 document.getElementById('pauseBtn').onclick = () => { if(running) togglePause(); };
 document.getElementById('resumeBtn').onclick = togglePause;
 
