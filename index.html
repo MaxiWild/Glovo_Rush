@@ -284,6 +284,19 @@
 #startScreen #fullScreenBtn, #startScreen #settingsBtn{box-sizing:border-box;height:34px;margin:0;top:max(16px, env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;line-height:1;}
 #startScreen #settingsBtn{width:34px;padding:0;font-size:19px;}
 #startScreen #fullScreenBtn{right:calc(max(16px, env(safe-area-inset-right)) + 44px);}
+/* [PAUSEMENU] меню паузи */
+#btns{height:auto;padding:7px;}
+.pause-menu{display:grid;grid-template-columns:1fr;gap:10px;width:min(280px,80vw);}
+.pause-menu button{width:100%;padding:13px 18px;font-size:16px;border-radius:12px;}
+.pause-menu button.ghost{border:1px solid rgba(255,255,255,.25);}
+#pauseScreen h1{margin-bottom:4px;}
+@media (max-height:480px){
+  #pauseScreen{gap:8px;padding:10px;}
+  #pauseScreen h1{font-size:26px;text-shadow:0 2px 0 #b8860b;margin-bottom:0;}
+  .pause-menu{grid-template-columns:1fr 1fr;width:min(460px,86vw);gap:8px;}
+  .pause-menu button{padding:10px 12px;font-size:14px;}
+  .pause-menu #resumeBtn{grid-column:1 / -1;}
+}
 </style>
 </head>
 <body>
@@ -303,8 +316,6 @@
     </div>
     <div class="panel" id="btns">
       <button class="icon-btn" id="pauseBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13,19V5h6V19H13ZM5,19V5h6V19H5Zm10-2h2V7H15V17ZM7,17H9V7H7V17ZM7,7V17V7Zm8,0V17V7Z"/></svg></button>
-      <button class="icon-btn" id="restartBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,20q-3.35,0-5.68-2.32T4,12T6.33,6.32T12,4q1.73,0 3.3,0.71Q16.88,5.43 18,6.75V4h2v7H13V9h4.2q-0.8-1.4-2.19-2.2T12,6Q9.5,6 7.75,7.75T6,12t1.75,4.25T12,18q1.93,0 3.48-1.1T17.65,14h2.1q-0.7,2.65-2.85,4.32T12,20Z"/></svg></button>
-      <button class="icon-btn" id="fsBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3,21V16H5v3H8v2H3Zm13,0V19h3V16h2v5H16ZM3,8V3H8V5H5V8H3ZM19,8V5H16V3h5V8H19Z"/></svg></button>
     </div>
     <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause</div>
   </div>
@@ -339,7 +350,14 @@
   </div>
 
   <div class="screen" id="pauseScreen">
-    <button id="resumeBtn">Resume</button>
+    <h1>PAUSED</h1>
+    <div class="pause-menu">
+      <button id="resumeBtn">▶ Resume</button>
+      <button id="restartBtn" class="ghost">↻ Restart</button>
+      <button id="fsBtn" class="ghost">⛶ Fullscreen</button>
+      <button id="pauseSettingsBtn" class="ghost">⚙ Settings</button>
+      <button id="menuBtn" class="ghost">⌂ Main menu</button>
+    </div>
   </div>
 
   <div class="screen" id="endScreen">
@@ -386,5 +404,6 @@
 <script src="js/physics.js"></script>
 <script src="js/render.js"></script>
 <script src="js/main.js"></script>
+<script src="js/uifix.js"></script>
 </body>
 </html>
