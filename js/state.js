@@ -32,6 +32,32 @@ const enemy = {
   lastStealTime: 0
 };
 
+// [ENEMYRACE] Ворог змагається з гравцем: теж забирає та доставляє замовлення.
+// Перемагає той, хто першим доставить GOAL_DELIVERIES. Перешкоджання збережено.
+// Параметри балансу — можна сміливо міняти:
+const ENEMY_CAPACITY = CAPACITY;   // скільки замовлень ворог несе одночасно (як гравець)
+const ENEMY_RACE_SPD = 300;        // базова швидкість ворога по рівній землі (гравець: 340, у русі до ~540)
+const ENEMY_RUBBER = 0.05;         // «гумка»: ±5% швидкості за кожне замовлення відставання/переваги
+const ENEMY_RUBBER_MAX = 0.15;     // ...але не більше ±15%
+const ENEMY_SABOTAGE_CD = 4;       // пауза між диверсіями (знищення замовлення в ресторані), с
+const ENEMY_AGGRO_RANGE = 320;     // з якої відстані ворог кидається на гравця, що везе замовлення
+const ENEMY_AGGRO_TIME = 2.5;      // скільки секунд триває такий наскок
+const ENEMY_AGGRO_COOLDOWN = 9;    // пауза між наскоками, с
+const ORDER_RESPAWN_RACE = 6;      // інтервал появи нових замовлень, с (було 8) — тепер кур'єрів двоє
+const ORDERS_OUTSTANDING_MAX = 6;  // макс. активних замовлень одночасно (було 5)
+let enemyDelivered = 0;
+const enemyOrders = [];
+
+sfx.lose = () => {
+  tone(392, .16, 'triangle', .14, -60);
+  setTimeout(() => tone(330, .16, 'triangle', .14, -60), 170);
+  setTimeout(() => tone(262, .34, 'triangle', .16, -120), 340);
+};
+sfx.enemyDeliver = () => {
+  tone(520, .09, 'triangle', .07);
+  setTimeout(() => tone(390, .12, 'triangle', .07), 90);
+};
+
 // [OPT] Кешовані лічильники/множини
 let totalPendingCount = 0;
 let targetedCustomers = new Set();
@@ -55,6 +81,7 @@ function recalcPendingCount(){
 function recalcTargetedCustomers(){
   targetedCustomers.clear();
   for(const o of orders) if(o.target) targetedCustomers.add(o.target);
+  for(const o of enemyOrders) if(o.target) targetedCustomers.add(o.target); // [ENEMYRACE] клієнти ворога теж зайняті
 }
 
 function recalcCustomerOrdersMap(){
@@ -67,7 +94,8 @@ function recalcCustomerOrdersMap(){
   }
 }
 
-function finishShift(){
+function finishShift(winner){
+  if(!running) return; // [ENEMYRACE] гонку можна завершити лише раз; winner: undefined = гравець, 'enemy' = ворог
   running = false;
   paused = false;
   enemy.active = false;
@@ -82,9 +110,10 @@ function finishShift(){
     formatPLN(earningsPLN / Math.max(1, delivered));
 
   document.getElementById('pauseScreen').style.display = 'none';
+  applyRaceEndScreen(winner); // [ENEMYRACE]
   document.getElementById('endScreen').style.display = 'flex';
 
-  sfx.finish();
+  if(winner === 'enemy') sfx.lose(); else sfx.finish(); // [ENEMYRACE]
   updateHUD();
 }
 
@@ -110,6 +139,8 @@ function resetGame(){
   enemy.targetShop = null;
   enemy.pushCooldown = 0; enemy.attackT = 0; enemy.stealTimer = 0;
   enemy.nextSpawnAt = 0; // миттєва поява
+  enemyResetRace(); // [ENEMYRACE] нова гонка: лічильник і вантаж ворога з нуля
+  for(const sh of shopsRT) sh.pending.length = 0; // [ENEMYRACE] замовлення зі старої гри не переходять у нову
   recalcPendingCount();
   recalcTargetedCustomers();
   recalcCustomerOrdersMap();
@@ -124,8 +155,8 @@ function resetGame(){
 
 function spawnOrder(){
   if(totalPendingCount < 0) recalcPendingCount();
-  const totalOutstanding = totalPendingCount + orders.length;
-  if(totalOutstanding >= 5) return false;
+  const totalOutstanding = totalPendingCount + orders.length + enemyOrders.length; // [ENEMYRACE]
+  if(totalOutstanding >= ORDERS_OUTSTANDING_MAX) return false; // [ENEMYRACE]
 
   slotPool.length = 0;
   for(const s of shopsRT) if(s.pending.length < 2) slotPool.push(s);
@@ -150,3 +181,18 @@ function pickCustomerForShop(shopX){
   return candidatePool[(Math.random()*candidatePool.length)|0];
 }
 
+
+/* ---------- [ENEMYRACE] Екран завершення: перемога гравця або ворога ---------- */
+function applyRaceEndScreen(winner){
+  const enemyWon = (winner === 'enemy');
+  const h1 = document.querySelector('#endScreen h1');
+  const lbl = document.querySelector('#endScreen .result-card > div');
+  const sum = document.getElementById('endSummary');
+  if(h1) h1.textContent = enemyWon ? '💀 VLADIMIR WINS' : '🏆 YOU WIN!';
+  if(lbl) lbl.textContent = enemyWon
+    ? `VLADIMIR DELIVERED ${GOAL_DELIVERIES} ORDERS IN`
+    : `YOU DELIVERED ${GOAL_DELIVERIES} ORDERS IN`;
+  if(sum) sum.textContent = enemyWon
+    ? `You: ${delivered}/${GOAL_DELIVERIES}  ·  Vladimir: ${GOAL_DELIVERIES}/${GOAL_DELIVERIES}`
+    : `You: ${GOAL_DELIVERIES}/${GOAL_DELIVERIES}  ·  Vladimir: ${enemyDelivered}/${GOAL_DELIVERIES}`;
+}

@@ -18,6 +18,7 @@ function updateHUD(){
   if(d !== hudCache.d){ elDel.textContent = d; hudCache.d = d; }
   const t = formatTime(shiftT);
   if(t !== hudCache.t){ elTime.textContent = t; hudCache.t = t; }
+  updateRivalHUD(); // [ENEMYRACE]
 }
 
 /* ---------- [9] Main loop ---------- */
@@ -112,7 +113,7 @@ cp = {x: 150, y: GROUND_Y};
 camX = 0;
 
 /* fixpatch */
-let fpsMode = 'auto', fpsCapMs = 0, lastRenderT = 0, nextRenderT = 0; /* fixpatch3 */
+let fpsMode = 'max', fpsCapMs = 0, lastRenderT = 0, nextRenderT = 0; /* fixpatch3 */
 let last = performance.now(), acc = 0;
 // [FIXJUMP] після повернення у вкладку не накручуємо накопичений час
 document.addEventListener('visibilitychange', () => { last = performance.now(); acc = 0; });
@@ -164,18 +165,18 @@ function applyMute(m){
   [pickupMp3, startMp3, startMp3Alt, noOrdersMp3, fallMp3, rainMp3A, rainMp3B].forEach(a => { if(a) a.muted = m; });
   if(AC){ (m ? AC.suspend() : AC.resume()).catch(() => {}); }
   const st = document.getElementById('sndToggle');
-  if(st){ st.textContent = m ? 'ВИМК' : 'УВІМК'; st.classList.toggle('off', m); }
+  if(st){ st.textContent = m ? 'OFF' : 'ON'; st.classList.toggle('off', m); }
 }
 function applyShowFps(v){
   lsSet('gr_fpsvis', v ? '1' : '0');
   if(fpsEl) fpsEl.style.display = v ? 'block' : 'none';
   const ft = document.getElementById('fpsToggle');
-  if(ft){ ft.textContent = v ? 'УВІМК' : 'ВИМК'; ft.classList.toggle('off', !v); }
+  if(ft){ ft.textContent = v ? 'ON' : 'OFF'; ft.classList.toggle('off', !v); }
 }
 function applyFpsMode(m){
-  if(m !== '60' && m !== '120') m = 'auto';
+  if(m !== '60') m = 'max'; // лише MAX і 60; старі збережені 'auto'/'120' стають MAX
   fpsMode = m;
-  fpsCapMs = (m === '60') ? (1000 / 60) : 0; // 120 / AUTO — за частотою екрана
+  fpsCapMs = (m === '60') ? (1000 / 60) : 0; // MAX — без ліміту (частота екрана)
   lsSet('gr_fps', m);
 }
 function refreshSettingsUI(){
@@ -196,14 +197,66 @@ bindClick('settingsBtnHud', openSettings);
 bindClick('settingsClose', closeSettings);
 bindClick('sndToggle', () => applyMute(!muted));
 bindClick('fpsToggle', () => applyShowFps(lsGet('gr_fpsvis') !== '1'));
-bindClick('settingsReset', () => { applyFpsMode('auto'); applyMute(false); applyShowFps(false); refreshSettingsUI(); });
+bindClick('settingsReset', () => { applyFpsMode('max'); applyMute(false); applyShowFps(false); refreshSettingsUI(); });
 document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => { applyFpsMode(b.dataset.fps); refreshSettingsUI(); }));
 addEventListener('keydown', e => {
   if(e.key === 'Escape'){ const sc = document.getElementById('settingsScreen'); if(sc && !sc.hidden) closeSettings(); }
 });
-applyFpsMode(lsGet('gr_fps') || 'auto');
+applyFpsMode(lsGet('gr_fps') || 'max');
 applyMute(muted);
 applyShowFps(lsGet('gr_fpsvis') === '1');
 refreshSettingsUI();
 
 /* fixpatch2: FPS-лічильник за замовчуванням вимкнено (ключ gr_fpsvis) */
+
+
+/* ---------- [ENEMYRACE] HUD: прогрес гонки (ти vs Володимир) ---------- */
+var rvEls = null;
+(function(){
+  const hud = document.getElementById('hud');
+  if(!hud) return;
+  const css = document.createElement('style');
+  css.textContent =
+    '#rivalBar{position:absolute;right:max(12px, env(safe-area-inset-right));' +
+    'top:calc(max(12px, env(safe-area-inset-top)) + 78px);' +
+    'width:clamp(118px,19vw,148px);display:flex;flex-direction:column;gap:3px;' +
+    'background:none;border:none;border-radius:0;padding:0;' +
+    'font-size:10px;font-weight:800;letter-spacing:.3px;line-height:1.2;' +
+    'text-shadow:0 0 3px #000,0 0 6px #000,1px 1px 0 #000;}' +
+    '#rivalBar .rv-row{display:flex;align-items:center;gap:6px;}' +
+    '#rivalBar .rv-name{width:46px;flex:none;white-space:nowrap;}' +
+    '#rivalBar .rv-track{flex:1;height:5px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;}' +
+    '#rivalBar .rv-fill{display:block;height:100%;width:0;border-radius:4px;transition:width .25s;}' +
+    '#rivalBar .rv-you{background:#7CFC90;}#rivalBar .rv-foe{background:#ff6b6b;}' +
+    '#rivalBar .rv-num{width:28px;flex:none;text-align:right;font-variant-numeric:tabular-nums;}';
+  document.head.appendChild(css);
+  const box = document.createElement('div');
+  box.className = 'panel';
+  box.id = 'rivalBar';
+  box.innerHTML =
+    '<div class="rv-row"><span class="rv-name">You</span><div class="rv-track"><i class="rv-fill rv-you" id="rvYou"></i></div><b class="rv-num" id="rvYouN"></b></div>' +
+    '<div class="rv-row"><span class="rv-name">Vladimir</span><div class="rv-track"><i class="rv-fill rv-foe" id="rvFoe"></i></div><b class="rv-num" id="rvFoeN"></b></div>';
+  hud.appendChild(box);
+  rvEls = {
+    you: document.getElementById('rvYou'), youN: document.getElementById('rvYouN'),
+    foe: document.getElementById('rvFoe'), foeN: document.getElementById('rvFoeN'),
+    y: -1, e: -1
+  };
+})();
+function updateRivalHUD(){
+  if(!rvEls) return;
+  const y = Math.min(delivered, GOAL_DELIVERIES), e = Math.min(enemyDelivered, GOAL_DELIVERIES);
+  if(y !== rvEls.y){
+    rvEls.y = y;
+    rvEls.you.style.width = (100 * y / GOAL_DELIVERIES) + '%';
+    rvEls.youN.textContent = y + '/' + GOAL_DELIVERIES;
+  }
+  if(e !== rvEls.e){
+    rvEls.e = e;
+    rvEls.foe.style.width = (100 * e / GOAL_DELIVERIES) + '%';
+    rvEls.foeN.textContent = e + '/' + GOAL_DELIVERIES;
+  }
+}
+// Граф маршрутів будуємо наперед, поки гравець на стартовому екрані
+try { enemyEnsureNav(); } catch (err) { console.warn('enemy nav prewarm failed', err); }
+updateRivalHUD();

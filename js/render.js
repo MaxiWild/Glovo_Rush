@@ -17,6 +17,7 @@ function render(){
   drawRider();
   drawPlayerSlots();
   drawEnemy();
+  drawEnemySlots(); // [ENEMYRACE]
   drawPopups();
   drawIndicator();
   ctx.restore();
@@ -239,6 +240,20 @@ function drawCustomer(c){
   const y = c.y;
   // [OPT] Кешований Map замість filter щокадру
   const here = customerOrdersMap.get(c) || [];
+  // [ENEMYRACE] Замовлення ворога у цього клієнта — червоні маркери (у гравця — зелені)
+  for(let ei = 0; ei < enemyOrders.length; ei++){
+    if(enemyOrders[ei].target !== c) continue;
+    const pulse = 0.2 + 0.12 * Math.sin(shiftT * 5);
+    ctx.fillStyle = `rgba(255,107,107,${pulse})`;
+    ctx.fillRect(c.x - 52, y - 96, 104, 96);
+    ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 3;
+    ctx.strokeRect(c.x - 52, y - 96, 104, 96);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center';
+    ctx.fillText('VLADIMIR', c.x, y - 140);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.beginPath(); ctx.arc(c.x, y - 114 + Math.sin(shiftT * 4 + ei) * 4, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+  }
 
   if(here.length){
     const pulse = 0.25 + 0.15*Math.sin(shiftT*5);
@@ -554,3 +569,24 @@ function drawIndicator(){
   }
 }
 
+
+/* ----- [ENEMYRACE] Слоти замовлень над головою ворога (червоні) ----- */
+function drawEnemySlots(){
+  if(!enemy.active) return;
+  const slotW = 18, gap = 4;
+  const totalW = ENEMY_CAPACITY * slotW + (ENEMY_CAPACITY - 1) * gap;
+  const startX = enemy.x - totalW / 2;
+  const startY = enemy.y - 135;
+  ctx.save();
+  for(let i = 0; i < ENEMY_CAPACITY; i++){
+    const isFull = i < enemyOrders.length;
+    ctx.fillStyle = isFull ? 'rgba(255,107,107,0.85)' : 'rgba(20,22,30,0.6)';
+    ctx.strokeStyle = isFull ? '#ff6b6b' : 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    roundRect(startX + i * (slotW + gap), startY, slotW, slotW, 4);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
