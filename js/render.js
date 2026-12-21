@@ -21,7 +21,34 @@ function render(){
   drawPopups();
   drawIndicator();
   ctx.restore();
+  drawEnemyArrow(); /* enemy-arrow-patch v2 */ // до дощу, щоб затемнювалась як решта
   drawRain();
+}
+
+/* ----- Червона стрілка до ворога (екранні координати) ----- */
+function drawEnemyArrow(){
+  if(!running || !enemy.active) return;
+  const sx = enemy.x - camX;
+  if(sx >= -10 && sx <= W + 10) return;    // ворога видно — стрілка не потрібна
+
+  const dir = sx > W ? 1 : -1;
+  const ax = dir > 0 ? W - 38 : 38;
+  const ay = Math.max(95, Math.min(H - 150, enemy.y - 45));
+  const camY = (typeof window.uifixCamY === 'function') ? window.uifixCamY() : 0;
+
+  ctx.save();
+  ctx.translate(0, -camY);                 // компенсуємо вертикальний зсув камери
+  ctx.fillStyle = '#e53935';
+  ctx.strokeStyle = '#181a20';             // такий самий контур, як в інших стрілок
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ax + dir * 14, ay);
+  ctx.lineTo(ax - dir * 6, ay - 10);
+  ctx.lineTo(ax - dir * 6, ay + 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 /* ----- Rain effect (screen space) ----- */
