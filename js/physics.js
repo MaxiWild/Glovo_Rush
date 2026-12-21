@@ -94,14 +94,9 @@ function update(dt){
     // Повертаємо на останній чекпойнт на землі й скидаємо фізичний стан,
     // щоб не було зайвого кадру падіння/приземлення після відродження
     // [FIXJUMP] безпечний респаун: відступаємо від краю ями, щоб був розбіг і не висіти на 1px землі
-    let rx = cp.x;
-    for(const g of grounds){
-      if(cp.x >= g.x - 20 && cp.x <= g.x + g.w + 20){
-        rx = Math.max(g.x + 60, Math.min(g.x + g.w - 140, cp.x - 160));
-        break;
-      }
-    }
-    P.x = Math.max(30, Math.min(WORLD_W - 30, rx));
+    /* respawn-start-patch */ // відродження в стартовій точці гравця
+    P.x = 150; P.facing = 1;
+    cp = {x: 150, y: GROUND_Y};
     P.y = GROUND_Y;
     P.vx = 0; P.vy = 0;
     P.onGround = true; P.standOn = null;
@@ -392,8 +387,8 @@ function enemyResetRace(){
   enemyEnsureNav();
 }
 
-function spawnEnemy(){
-  // Поява з ПРАВОГО КРАЮ МАПИ (WORLD_W)
+// Стартова точка ворога — правий край мапи (WORLD_W)
+function enemyStartX(){
   const rightEdge = WORLD_W - 60;
   let spawnX = rightEdge;
   for(const g of grounds){
@@ -402,6 +397,11 @@ function spawnEnemy(){
       break;
     }
   }
+  return spawnX;
+}
+
+function spawnEnemy(){
+  const spawnX = enemyStartX();
   enemy.active = true;
   enemy.x = spawnX;
   enemy.y = GROUND_Y; enemy.prevY = GROUND_Y;
@@ -417,14 +417,9 @@ function spawnEnemy(){
 
 // Впав у яму — повертаємось на останню безпечну землю (як гравець), невелика пауза замість штрафу
 function enemyRespawn(){
-  let rx = (enemy.cpX != null) ? enemy.cpX : WORLD_W - 100;
-  for(const g of grounds){
-    if(rx >= g.x - 20 && rx <= g.x + g.w + 20){
-      rx = Math.max(g.x + 60, Math.min(g.x + g.w - 140, rx - 160));
-      break;
-    }
-  }
-  enemy.x = Math.max(40, Math.min(WORLD_W - 40, rx));
+  const sx = enemyStartX();
+  enemy.cpX = sx;
+  enemy.x = sx; enemy.facing = -1;
   enemy.y = GROUND_Y; enemy.prevY = GROUND_Y;
   enemy.vx = 0; enemy.vy = 0; enemy.onGround = true;
   enemy.surf = null; enemy.ns = null;
