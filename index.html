@@ -324,7 +324,7 @@
   <div class="screen" id="startScreen">
     <div class="dim-overlay"></div>
     <button id="fullScreenBtn" class="top-right-btn">⛶ Fullscreen</button>
-    <button id="settingsBtn" class="settings-btn" title="Налаштування" aria-label="Налаштування">⚙</button>
+    <button id="settingsBtn" class="settings-btn" title="Settings" aria-label="Settings">⚙</button>
     <div id="startTopHalf">
       <img src="assets/img/logo.png" alt="Globo Rush" id="startLogo">
     </div>
@@ -369,12 +369,12 @@
 <div class="screen" id="settingsScreen" hidden>
   <div class="dim-overlay"></div>
   <div class="settings-panel">
-    <h2>⚙ Налаштування</h2>
-    <div class="set-row"><div><div class="set-label">Частота кадрів</div><div class="set-sub">60 — жорсткий ліміт; 120 / AUTO — за частотою екрана</div></div>
-      <div class="seg"><button class="seg-btn" data-fps="auto">AUTO</button><button class="seg-btn" data-fps="60">60</button><button class="seg-btn" data-fps="120">120</button></div></div>
-    <div class="set-row"><div class="set-label">Звук</div><button class="toggle" id="sndToggle">УВІМК</button></div>
-    <div class="set-row"><div class="set-label">Лічильник FPS</div><button class="toggle" id="fpsToggle">УВІМК</button></div>
-    <div class="settings-actions"><button class="btn-ghost" id="settingsReset">Скинути</button><button class="btn-primary" id="settingsClose">Готово</button></div>
+    <h2>⚙ Settings</h2>
+    <div class="set-row"><div><div class="set-label">Frame rate</div><div class="set-sub">60 — capped at 60 FPS; MAX — full refresh rate of your screen</div></div>
+      <div class="seg"><button class="seg-btn" data-fps="max">MAX</button><button class="seg-btn" data-fps="60">60</button></div></div>
+    <div class="set-row"><div class="set-label">Sound</div><button class="toggle" id="sndToggle">ON</button></div>
+    <div class="set-row"><div class="set-label">FPS counter</div><button class="toggle" id="fpsToggle">ON</button></div>
+    <div class="settings-actions"><button class="btn-ghost" id="settingsReset">Reset</button><button class="btn-primary" id="settingsClose">Done</button></div>
   </div>
 </div>
 <!-- fixpatch: скрипти після панелі налаштувань -->
