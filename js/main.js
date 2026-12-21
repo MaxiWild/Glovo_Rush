@@ -200,7 +200,7 @@ bindClick('fpsToggle', () => applyShowFps(lsGet('gr_fpsvis') !== '1'));
 bindClick('settingsReset', () => { applyFpsMode('max'); applyMute(false); applyShowFps(false); refreshSettingsUI(); });
 document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => { applyFpsMode(b.dataset.fps); refreshSettingsUI(); }));
 addEventListener('keydown', e => {
-  if(e.key === 'Escape'){ const sc = document.getElementById('settingsScreen'); if(sc && !sc.hidden) closeSettings(); }
+  if(e.key === 'Escape'){ const sc = document.getElementById('settingsScreen'); if(sc && !sc.hidden) closeSettings(); else if(running) togglePause(); /* [PAUSEMENU] Esc = пауза */ }
 });
 applyFpsMode(lsGet('gr_fps') || 'max');
 applyMute(muted);
@@ -218,7 +218,7 @@ var rvEls = null;
   const css = document.createElement('style');
   css.textContent =
     '#rivalBar{position:absolute;right:max(12px, env(safe-area-inset-right));' +
-    'top:calc(max(12px, env(safe-area-inset-top)) + 78px);' +
+    'top:calc(max(12px, env(safe-area-inset-top)) + 72px);' +
     'width:clamp(118px,19vw,148px);display:flex;flex-direction:column;gap:3px;' +
     'background:none;border:none;border-radius:0;padding:0;' +
     'font-size:10px;font-weight:800;letter-spacing:.3px;line-height:1.2;' +
@@ -260,3 +260,155 @@ function updateRivalHUD(){
 // Граф маршрутів будуємо наперед, поки гравець на стартовому екрані
 try { enemyEnsureNav(); } catch (err) { console.warn('enemy nav prewarm failed', err); }
 updateRivalHUD();
+
+/* ---------- [PAUSEMENU] Єдине меню паузи ---------- */
+// Повернення на головний екран: зупиняє гру, ховає всі оверлеї, показує стартовий екран
+function goToMainMenu(){
+  if(countdownInterval !== null){ clearInterval(countdownInterval); countdownInterval = null; }
+  running = false; paused = false; resumeAfter = false;
+  enemy.active = false;
+  clearTouchButtons();
+  for(const id of ['pauseScreen', 'endScreen', 'countdownScreen']){
+    const el = document.getElementById(id);
+    if(el) el.style.display = 'none';
+  }
+  const sc = document.getElementById('settingsScreen'); if(sc) sc.hidden = true;
+  const st = document.getElementById('startScreen'); if(st) st.style.display = 'flex';
+}
+bindClick('pauseSettingsBtn', openSettings);   // з меню паузи: після «Done» повертаємось у меню паузи
+bindClick('menuBtn', goToMainMenu);
+document.addEventListener('fullscreenchange', () => {
+  const b = document.getElementById('fsBtn');
+  if(b) b.textContent = document.fullscreenElement ? '⛶ Exit fullscreen' : '⛶ Fullscreen';
+});
+
+
+/* ---------- [HUDFIT] Автопідгонка інтерфейсу під реальні розміри в браузері ---------- */
+(function(){
+  const css = document.createElement('style');
+  css.textContent =
+    'html{-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%;}' +
+    ':root{--hs:1;--ts:1;}' +
+    '#stats{transform:scale(var(--hs));transform-origin:top left;}' +
+    '#btns{transform:scale(var(--hs));transform-origin:top right;}' +
+    '#rivalBar{transform:scale(var(--hs));transform-origin:top right;}' +
+    '.touch-left{transform:scale(var(--ts));transform-origin:bottom left;}' +
+    '.touch-right{transform:scale(var(--ts));transform-origin:bottom right;}';
+  document.head.appendChild(css);
+
+  const root = document.documentElement;
+  const q = (s) => document.querySelector(s);
+  const byId = (s) => document.getElementById(s);
+  const PAD = 4; // мінімальний зазор між панелями, px
+
+  function rectOf(el){
+    if(!el) return null;
+    const r = el.getBoundingClientRect();
+    return (r.width > 0 && r.height > 0) ? r : null;   // сховані елементи (display:none) ігноруємо
+  }
+  function hit(a, b){
+    return a && b && a.left < b.right + PAD && a.right + PAD > b.left && a.top < b.bottom + PAD && a.bottom + PAD > b.top;
+  }
+
+  function fitHud(){
+    const stats = byId('stats'), btns = byId('btns'), rival = byId('rivalBar');
+    const tl = q('.touch-left'), tr = q('.touch-right');
+    let hs = 1, ts = 1;
+
+    function apply(){
+      root.style.setProperty('--hs', hs.toFixed(3));
+      root.style.setProperty('--ts', ts.toFixed(3));
+      if(rival && btns){                       // панель гонки — одразу під блоком кнопок
+        rival.style.top = '';
+        const b = btns.getBoundingClientRect();
+        if(b.height > 0) rival.style.top = Math.round(b.bottom + 6) + 'px';
+      }
+    }
+    function overlaps(){
+      const top = [rectOf(stats), rectOf(btns), rectOf(rival)];
+      const bot = [rectOf(tl), rectOf(tr)];
+      for(let i = 0; i < top.length; i++){
+        for(let j = i + 1; j < top.length; j++) if(hit(top[i], top[j])) return true;
+        for(let j = 0; j < bot.length; j++) if(hit(top[i], bot[j])) return true;
+      }
+      return hit(bot[0], bot[1]);
+    }
+
+    apply();
+    while(overlaps() && hs > 0.5){ hs = Math.round((hs - 0.05) * 100) / 100; apply(); }  // 1) стискаємо верхні панелі
+    while(overlaps() && ts > 0.7){ ts = Math.round((ts - 0.05) * 100) / 100; apply(); }  // 2) за потреби — кнопки керування
+    if(typeof refreshBtnRects === 'function') refreshBtnRects();                          // touch-зони за новими розмірами
+    return { hs, ts };
+  }
+
+  let fitTimer = null;
+  function scheduleFit(){
+    if(fitTimer !== null) clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => { fitTimer = null; fitHud(); }, 120);
+  }
+  addEventListener('resize', scheduleFit);
+  addEventListener('orientationchange', () => setTimeout(scheduleFit, 200));
+  document.addEventListener('fullscreenchange', scheduleFit);
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', scheduleFit); // панель Firefox показалась/сховалась
+  window.fitHud = fitHud;
+  fitHud();
+  setTimeout(fitHud, 400);   // після остаточного розкладу сторінки
+})();
+
+
+/* ---------- [HUDMERGE] Єдина панель статусу, менші кнопки керування, більший верх ---------- */
+(function(){
+  const css = document.createElement('style');
+  css.textContent =
+    /* верхня панель: гроші + час, нижче — два рядки гонки */
+    '#stats{height:auto;min-width:min(260px,46vw);padding:9px 13px;display:flex;flex-direction:column;justify-content:flex-start;' +
+    'gap:6px;font-size:15px;line-height:1.2;background:rgba(20,22,30,.5);border-color:rgba(255,255,255,.12);}' +
+    '#stats .sr-top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;}' +
+    '#stats .sr-top b{font-size:23px;color:#FFC107;font-variant-numeric:tabular-nums;}' +
+    '#stats .sr-time{font-size:14px;opacity:.92;font-variant-numeric:tabular-nums;}' +
+    '#stats .rv-row{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800;letter-spacing:.2px;}' +
+    '#stats .rv-name{width:68px;flex:none;white-space:nowrap;}' +
+    '#stats .rv-track{flex:1;height:8px;background:rgba(255,255,255,.22);border-radius:5px;overflow:hidden;}' +
+    '#stats .rv-fill{display:block;height:100%;width:0;border-radius:5px;transition:width .25s;}' +
+    '#stats .rv-you{background:#7CFC90;}#stats .rv-foe{background:#ff6b6b;}' +
+    '#stats .rv-num{width:38px;flex:none;text-align:right;font-variant-numeric:tabular-nums;}' +
+    /* кнопка паузи більша */
+    '#btns{padding:7px;}#pauseBtn{width:58px;height:58px;}#pauseBtn svg{width:34px;height:34px;}' +
+    /* кнопки керування меншi */
+    '.touch-group{gap:14px;bottom:max(26px, env(safe-area-inset-bottom));}' +
+    '.touch-left{left:max(36px, env(safe-area-inset-left));}.touch-right{right:max(36px, env(safe-area-inset-right));}' +
+    '.tbtn,.tbtn.jump-btn{width:52px;height:52px;border-radius:14px;font-size:22px;}' +
+    '.tbtn.jump-btn{font-size:13px;}' +
+    '@media (max-height:440px) and (pointer:coarse){' +
+    '.tbtn,.tbtn.jump-btn{width:46px;height:46px;border-radius:12px;font-size:20px;}.tbtn.jump-btn{font-size:12px;}' +
+    '.touch-group{gap:12px;bottom:max(22px, env(safe-area-inset-bottom));}}';
+  document.head.appendChild(css);
+
+  const stats = document.getElementById('stats');
+  const earn = document.getElementById('earnings'), time = document.getElementById('shiftTime');
+  const rival = document.getElementById('rivalBar');
+  if(stats && earn && time){
+    // Рядок 1: «Earned <сума>» і «Shift <час>» — ті самі елементи, тож updateHUD() працює як раніше
+    const top = document.createElement('div');
+    top.className = 'sr-top';
+    const left = document.createElement('span');
+    left.appendChild(document.createTextNode('Earned '));
+    left.appendChild(earn);
+    const right = document.createElement('span');
+    right.className = 'sr-time';
+    right.appendChild(document.createTextNode('Shift '));
+    right.appendChild(time);
+    top.appendChild(left);
+    top.appendChild(right);
+    while(stats.firstChild) stats.removeChild(stats.firstChild);   // старі два рядки (рядок «Delivered» більше не потрібен)
+    stats.appendChild(top);
+    // Рядки гонки з окремої панелі переїжджають сюди (ті самі елементи: updateRivalHUD() не міняється)
+    if(rival){
+      const rows = rival.querySelectorAll('.rv-row');
+      for(let i = 0; i < rows.length; i++) stats.appendChild(rows[i]);
+      if(rival.parentNode) rival.parentNode.removeChild(rival);
+    }
+  }
+  if(typeof window.fitHud === 'function') window.fitHud();       // перерахувати підгонку під нові розміри
+  else if(typeof refreshBtnRects === 'function') refreshBtnRects();
+})();
