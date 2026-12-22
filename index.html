@@ -1,321 +1,332 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="orientation" content="landscape">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-orientation" content="landscape">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0f15">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="app_icon_512.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Globo Rush — Scooter Delivery</title>
 <style>
+  :root {
+    --bg: #14161c;
+    --panel: rgba(20, 22, 30, 0.78);
+    --border: rgba(255, 255, 255, 0.22);
+    --accent: #FFC107;
+    --accent-dark: #b8860b;
+    --text: #ffffff;
+    --ok: #7CFC90;
+    --danger: #ff6b6b;
+  }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body {
+  html, body {
     width:100%; height:100%;
-    background:#14161c; overflow:hidden;
+    background:var(--bg); overflow:hidden;
     font-family:'Segoe UI', Arial, sans-serif; user-select:none; -webkit-user-select:none;
     touch-action:none;
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
+    position:fixed; inset:0;
   }
   #wrap {
-    position:fixed; inset:0; width:100%; height:100%;
+    position:fixed; inset:0; width:100vw; height:100dvh;
     display:flex; align-items:center; justify-content:center;
+    background:var(--bg);
   }
   #stage { position:relative; width:100%; height:100%; overflow:hidden; }
-  canvas {
-    display:block; width:100%; height:100%;
-    background:#87b5d9;
+  canvas { display:block; width:100%; height:100%; background:#87b5d9; }
+
+  /* ---------- Unified Button Style ---------- */
+  button, .ui-btn {
+    cursor:pointer;
+    border:2px solid var(--border);
+    border-radius:14px;
+    padding:10px 18px;
+    font-weight:800;
+    font-size:14px;
+    background:var(--panel);
+    color:var(--text);
+    backdrop-filter:blur(6px);
+    transition:transform .08s, border-color .15s, background .15s;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
   }
+  button:hover { transform:scale(1.04); border-color:var(--accent); }
+  button:active { transform:scale(0.95); }
+  button.primary {
+    background:var(--accent); color:#181a20; border-color:var(--accent);
+    box-shadow:0 4px 16px rgba(255,193,7,.28);
+  }
+  button.primary:hover { background:#ffca28; }
+  button.ghost { background:rgba(255,255,255,.10); color:#fff; border-color:rgba(255,255,255,.22); }
+  .icon-btn {
+    width:52px; height:52px; padding:0;
+    border-radius:14px;
+    background:var(--panel); color:var(--accent);
+    border:2px solid var(--border);
+  }
+  .icon-btn svg { width:26px; height:26px; display:block; }
 
   /* ---------- HUD ---------- */
   #hud { position:absolute; inset:0; pointer-events:none; color:#fff; z-index:4; }
   .panel {
-    position:absolute; background:rgba(20,22,30,.72); border:1px solid rgba(255,255,255,.15);
-    border-radius:10px; padding:8px 14px; 
+    position:absolute; background:var(--panel); border:2px solid var(--border);
+    border-radius:14px; padding:8px 14px; backdrop-filter:blur(5px);
   }
-  #stats { top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); font-size:14px; line-height:1.5; height: 72px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; }
-  #stats b { color:#FFC107; font-size:18px; }
-  .stats-row { display: flex; align-items: center; gap: 8px; }
-  .stats-row:first-child { margin-bottom: 4px; }
-  #btns { top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right)); display:flex; gap:8px; pointer-events:auto; height: 72px; align-items: center; }
-  #hint { top:max(100px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left)); font-size:12px; line-height:1.4; }
-  button {
-    
-    cursor:pointer; border:none; border-radius:8px; padding:8px 16px; font-weight:700;
-    font-size:14px; background:#FFC107; color:#222; transition:transform .08s;
+  #stats {
+    top:max(10px, env(safe-area-inset-top)); left:max(10px, env(safe-area-inset-left));
+    font-size:14px; line-height:1.45; min-height:68px; padding:10px 14px;
+    display:flex; flex-direction:column; justify-content:center;
   }
-  button:hover { transform:scale(1.05); }
-  button:active { transform:scale(0.96); }
-  button.ghost { background:rgba(255,255,255,.15); color:#fff; }
+  #stats b { color:var(--accent); font-size:18px; }
+  .stats-row { display:flex; align-items:center; gap:8px; }
+  #btns {
+    top:max(10px, env(safe-area-inset-top)); right:max(10px, env(safe-area-inset-right));
+    display:flex; gap:8px; pointer-events:auto; align-items:center; padding:6px;
+  }
+  #hint {
+    top:max(90px, env(safe-area-inset-top)); left:max(10px, env(safe-area-inset-left));
+    font-size:12px; line-height:1.4;
+  }
+  @media (pointer: coarse) { #hint { display:none; } }
 
-  .icon-btn { width: 50px; height: 50px; padding: 0; display: flex; align-items: center; justify-content: center; background:#FFC107; color:#222; border-radius: 10px; border: none; cursor: pointer; transition: transform .08s; overflow: hidden; }
-  .icon-btn svg { width: 28px; height: 28px; display: block; }
-
-  @media (pointer: coarse) {
-    #hint { display: block; }
-  }
-  @media (pointer: fine) {
-    #hint { display: none; }
-  }
-
-  /* ---------- Touch Controls ---------- */
-  #touchControls {
-    display:none; position:absolute; inset:0; pointer-events:none; z-index:6;
-  }
+  /* ---------- Touch Controls (Slightly larger & unified style) ---------- */
+  #touchControls { display:none; position:absolute; inset:0; pointer-events:none; z-index:6; }
   .touch-group {
-    position:absolute; bottom:max(34px, env(safe-area-inset-bottom)); display:flex; gap:18px; pointer-events:none;
+    position:absolute; bottom:max(18px, env(safe-area-inset-bottom));
+    display:flex; gap:18px; pointer-events:none;
   }
-  .touch-left { left:max(48px, env(safe-area-inset-left)); } /* [FIXJUMP3] */
-  .touch-right { right:max(48px, env(safe-area-inset-right)); }
+  .touch-left { left:max(18px, env(safe-area-inset-left)); }
+  .touch-right { right:max(18px, env(safe-area-inset-right)); }
   .tbtn {
-    width:68px; height:68px; border-radius:18px;
-    background:rgba(20,22,30,.65); border:2px solid rgba(255,255,255,.3);
-    color:#fff; font-size:26px; font-weight:800;
+    width:78px; height:78px; border-radius:20px;
+    background:var(--panel); border:2px solid var(--border);
+    color:#fff; font-size:30px; font-weight:800;
     display:flex; align-items:center; justify-content:center;
-     touch-action:none;
+    backdrop-filter:blur(6px); touch-action:none; pointer-events:auto;
+    box-shadow:0 4px 14px rgba(0,0,0,.35);
   }
-  .tbtn.active {
-    background:rgba(255,193,7,.9); border-color:#FFC107; color:#181a20;
-    transform:scale(0.94);
-  }
+  .tbtn.active { background:var(--accent); border-color:var(--accent); color:#181a20; transform:scale(0.94); }
   .tbtn.jump-btn {
-    width:68px; height:68px; font-size:16px; letter-spacing:.5px;
-    background:rgba(255,193,7,.3); border-color:rgba(255,193,7,.7); color:#FFC107;
+    width:104px; height:78px; font-size:16px; letter-spacing:.5px;
+    border-color:rgba(255,193,7,.75); color:var(--accent);
   }
-  .tbtn.jump-btn.active {
-    background:#FFC107; color:#181a20;
-  }
-  .tbtn.zone-hint {
-    box-shadow: 0 0 0 3px rgba(255,193,7,.35);
-  }
+  .tbtn.jump-btn.active { background:var(--accent); color:#181a20; }
+  .tbtn.zone-hint { box-shadow:0 0 0 3px rgba(255,193,7,.35); }
 
   @media (pointer: coarse), (max-width: 820px) {
     #touchControls { display:block; }
     #hint { display:none; }
-    .panel { padding:6px 10px; border-radius:8px; }
-    #stats { top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); font-size:12px; line-height:1.35; height: 72px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
-    #btns { top:max(8px, env(safe-area-inset-top)); right:max(8px, env(safe-area-inset-right)); gap:6px; height: 72px; align-items: center; }
-    #hint { top:max(90px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); font-size:10px; line-height:1.35; }
-    #btns button { padding:6px 10px; font-size:12px; }
-    
+    #stats { top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); font-size:12px; min-height:64px; }
+    #btns { top:max(8px, env(safe-area-inset-top)); right:max(8px, env(safe-area-inset-right)); }
   }
   @media (max-height: 440px) and (pointer: coarse) {
-    .tbtn { width:56px; height:56px; font-size:22px; border-radius:14px; }
-    .tbtn.jump-btn { width:56px; height:56px; font-size:13px; }
-    .touch-group { bottom:max(30px, env(safe-area-inset-bottom)); gap:18px; }
+    .tbtn { width:66px; height:66px; font-size:24px; border-radius:16px; }
+    .tbtn.jump-btn { width:88px; height:66px; font-size:14px; }
+    .touch-group { bottom:max(10px, env(safe-area-inset-bottom)); gap:16px; }
   }
 
   /* ---------- Screens ---------- */
   .screen {
-    position:absolute; inset:0; display:flex; flex-direction:column; gap:14px;
-    align-items:center; justify-content:center; background:rgba(12,14,20,.88);
+    position:fixed; inset:0; display:none; flex-direction:column; gap:14px;
+    align-items:center; justify-content:center; background:rgba(12,14,20,.92);
     color:#fff; text-align:center; pointer-events:auto; padding:20px; overflow-y:auto;
     touch-action:pan-y; z-index:20;
   }
-  .screen h1 { font-size:clamp(28px, 6vw, 44px); color:#FFC107; text-shadow:0 4px 0 #b8860b; letter-spacing:1px; }
-  .screen p { max-width:460px; line-height:1.55; font-size:clamp(13px, 2.5vw, 15px); opacity:.9; }
-  .screen .keys { font-size:12px; opacity:.75; max-width:480px; }
-  .result-card {
-    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16);
-    border-radius:14px; padding:16px 24px; min-width:min(360px, 90vw);
-    display:flex; flex-direction:column; gap:10px;
+  .screen h1 { font-size:clamp(24px, 5vw, 38px); color:var(--accent); text-shadow:0 4px 0 var(--accent-dark); letter-spacing:1px; }
+  .result-card, .settings-box {
+    position:relative;
+    background:rgba(255,255,255,.07); border:2px solid var(--border);
+    border-radius:18px; padding:18px 22px; width:min(460px, 92vw);
+    display:flex; flex-direction:column; gap:12px; text-align:left;
   }
-  .rate-highlight {
-    font-size:clamp(24px, 5vw, 34px); font-weight:800; color:#7CFC90;
-  }
-  .result-sub { font-size:14px; opacity:.88; line-height:1.5; }
-  #pauseScreen, #endScreen, #countdownScreen { display:none; }
+  .result-card { text-align:center; }
+  .rate-highlight { font-size:clamp(28px, 6vw, 44px); font-weight:900; color:var(--accent); }
+  .result-sub { font-size:14px; opacity:.9; }
+  .btn-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 
-  /* ---------- Start screen splash (background.jpeg) ---------- */
+  /* ---------- 7-Second Loading / Splash Screen ---------- */
+  #splashScreen {
+    display:flex; z-index:60; background:radial-gradient(circle at center, #1d2230 0%, #0d0f15 100%);
+    gap:18px;
+  }
+  #splashLogo { width:clamp(160px, 34vw, 260px); filter:drop-shadow(0 6px 20px rgba(0,0,0,.55)); }
+  .loader-wrap {
+    width:min(320px, 78vw); height:12px; background:rgba(255,255,255,.12);
+    border:1px solid var(--border); border-radius:99px; overflow:hidden;
+  }
+  #loaderBar { width:0%; height:100%; background:linear-gradient(90deg, #ffb300, #ffd54f); transition:width .1s linear; }
+  #splashText { font-size:13px; letter-spacing:1.5px; opacity:.85; text-transform:uppercase; }
+
+  /* ---------- Start Screen ---------- */
   #startScreen {
-    background:
-      #0c0e14 url('assets/img/background.jpeg') center / cover no-repeat;
-    display: grid;
-    grid-template-rows: 1fr 1fr;
-    z-index: 20;
-    overflow: hidden;
-    box-sizing: border-box;
-    height: 100vh;
-    height: 100dvh;
-    width: 100%;
-    width: 100vw;
-    position: fixed;
-    inset: 0;
-  }
-  #startTopHalf,
-  #startBottomHalf {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .screen#startScreen { padding: 0; }
-  #startScreen #startBtn { margin-bottom: 0; }
-  @media (max-height: 600px) and (orientation: landscape) {
-    #startScreen #startLogo { width: clamp(140px, 35vw, 220px); }
-    #startScreen #startBtn { padding: 10px 22px; font-size: clamp(14px, 2.2vw, 18px); }
-  }
-  @media (max-height: 450px) and (orientation: landscape) {
-    #startScreen #startLogo { width: clamp(120px, 30vw, 180px); }
-    #startScreen #startBtn { padding: 8px 18px; font-size: clamp(13px, 2vw, 16px); }
+    background:#0c0e14 url('background.jpeg') center / cover no-repeat;
+    display:none;
+    grid-template-rows:1fr 1fr;
+    padding:0;
   }
   #startScreen .dim-overlay {
-    position:absolute; inset:0; z-index:-1;
-    background:rgba(12,14,20,.88);
-    opacity:0;
-    transition:opacity 1.8s ease;
-    pointer-events:none;
+    position:absolute; inset:0; z-index:0; background:rgba(12,14,20,.78); pointer-events:none;
   }
-  #startScreen.dimmed .dim-overlay { opacity:1; }
-  #startScreen #fullScreenBtn {
-    position: absolute;
-    top: max(16px, env(safe-area-inset-top));
-    right: max(16px, env(safe-area-inset-right));
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: #fff;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-weight: 700;
-    font-size: 13px;
-    cursor: pointer;
-    
-    transition: transform .08s, background .2s;
-    opacity: 1;
+  .menu-corner-btn {
+    position:absolute; top:max(14px, env(safe-area-inset-top)); z-index:5;
+    width:52px; height:52px; padding:0; font-size:22px;
   }
-  #startScreen #fullScreenBtn:hover {
-    transform: scale(1.05);
-    background: rgba(255, 255, 255, 0.25);
+  #openProfileBtn { left:max(14px, env(safe-area-inset-left)); }
+  #openSettingsBtn { right:max(14px, env(safe-area-inset-right)); }
+  #startTopHalf, #startBottomHalf {
+    position:relative; z-index:2;
+    display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center;
   }
-  #startScreen #fullScreenBtn:active {
-    transform: scale(0.96);
-  }
-  #startScreen h1 { display: none; }
-  #startScreen p { display: none; }
-  #startScreen #startLogo {
-    width: clamp(180px, 40vw, 320px);
-    max-width: 80%;
-    height: auto;
-    opacity: 0;
-    filter: drop-shadow(0 4px 12px rgba(0,0,0,.5));
-    transition: opacity 1.2s ease 1s;
-    max-width: 100%;
-  }
-  #startScreen.dimmed #startLogo { opacity: 1; }
+  #startLogo { width:clamp(170px, 36vw, 290px); max-width:80%; filter:drop-shadow(0 4px 14px rgba(0,0,0,.6)); }
+  #startBtn { font-size:clamp(16px, 2.4vw, 20px); padding:13px 32px; border-radius:16px; text-transform:uppercase; }
 
-  /* Portrait mode warning for mobile */
-  #rotateWarning {
-    position: fixed;
-    inset: 0;
-    background: rgba(12, 14, 20, 0.98);
-    color: #fff;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    z-index: 100;
-    padding: 20px;
-    text-align: center;
+  /* ---------- Mode Cards ---------- */
+  .mode-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; width:min(720px, 94vw); }
+  .mode-card {
+    background:rgba(255,255,255,.07); border:2px solid var(--border);
+    border-radius:16px; padding:16px 14px; color:#fff; flex-direction:column; gap:6px;
   }
-  #rotateWarning > div { font-size: 64px; line-height: 1; color: #FFC107; }
-  @media (orientation: portrait) and (max-width: 768px) {
-    #rotateWarning { display: flex; }
+  .mode-card .mode-icon { font-size:30px; }
+  .mode-card .mode-title { font-size:17px; font-weight:800; color:var(--accent); }
+  .mode-card .mode-desc { font-size:12px; opacity:.85; font-weight:500; }
+  .mode-card .mode-best { font-size:11px; color:var(--ok); }
+
+  /* ---------- Settings, Profile, Challenges, README ---------- */
+  .setting-row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:14px; font-weight:600; }
+  .setting-row select, .setting-row input[type="text"] {
+    background:#1e222d; color:#fff; border:2px solid var(--border);
+    border-radius:10px; padding:7px 10px; font-size:14px; font-weight:600; outline:none;
   }
-  #startScreen #startBtn {
-    background: #fff;
-    border: none;
-    border-radius: 50px;
-    padding: 12px 28px;
-    color: #1a1a2e;
-    font-size: clamp(16px, 2.5vw, 22px);
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: 0 4px 15px rgba(255,255,255,.3);
-    opacity: 0;
-    transition: opacity 1.2s ease 1s, transform .2s ease, background .2s, color .2s;
-    flex-shrink: 0;
+  .setting-row input[type="text"]:focus { border-color:var(--accent); }
+  .toggle-btn { min-width:86px; padding:7px 12px; font-size:13px; border-radius:10px; }
+  .toggle-btn.on { background:var(--ok); color:#102013; border-color:var(--ok); }
+  #buildVersionBtn {
+    align-self:flex-end; margin-top:4px; padding:2px 6px;
+    background:transparent; border:none; color:rgba(255,255,255,.5);
+    font-size:11px; font-weight:600; text-decoration:underline; cursor:pointer;
   }
-  #startScreen.dimmed #startBtn { opacity: 1; }
-  #startScreen #startBtn:hover {
-    transform: scale(1.03);
-    background: #e0e0e0;
-    color: #000;
-    box-shadow: 0 6px 20px rgba(255,255,255,.4);
+  #buildVersionBtn:hover { color:var(--accent); transform:none; }
+  .challenge-list { display:flex; flex-direction:column; gap:10px; max-height:52vh; overflow-y:auto; padding-right:4px; }
+  .ch-item {
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16);
+    border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;
   }
-  #startScreen #startBtn:active {
-    transform: scale(0.97);
+  .ch-item.done { border-color:var(--ok); background:rgba(124,252,144,.12); }
+  .ch-head { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:14px; }
+  .ch-desc { font-size:12px; opacity:.82; }
+  .ch-bar { height:7px; background:rgba(255,255,255,.14); border-radius:99px; overflow:hidden; }
+  .ch-bar > div { height:100%; background:var(--accent); }
+  .ch-item.done .ch-bar > div { background:var(--ok); }
+  #readmePre {
+    white-space:pre-wrap; font-family:ui-monospace, Consolas, monospace;
+    font-size:12px; line-height:1.5; max-height:55vh; overflow-y:auto;
+    color:#e6edf3; background:rgba(0,0,0,.35); padding:12px; border-radius:10px;
   }
+
   #countdownScreen { z-index:30; background:rgba(8,10,16,.72); pointer-events:none; }
-  #countdownNumber { font-size:clamp(88px,22vw,160px); line-height:1; font-weight:900; color:#FFC107; text-shadow:0 7px 0 #9b6b00, 0 0 28px rgba(255,193,7,.35); }
+  #countdownNumber { font-size:clamp(88px,22vw,160px); line-height:1; font-weight:900; color:var(--accent); text-shadow:0 7px 0 #9b6b00; }
   #countdownCaption { font-size:clamp(15px,3vw,22px); font-weight:800; letter-spacing:4px; }
+
+  #rotateWarning {
+    position:fixed; inset:0; background:rgba(12,14,20,.98); color:#fff;
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:20px; z-index:100; padding:20px; text-align:center;
+  }
+  @media (orientation: portrait) and (max-width: 768px) { #rotateWarning { display:flex; } }
   kbd { background:#333; border:1px solid #555; border-radius:4px; padding:1px 6px; font-size:12px; }
-/* settings-ui-css */
-#settingsScreen[hidden]{display:none !important;}
-#settingsScreen{z-index:60;}
-.settings-btn{margin-top:14px;background:transparent;color:#FFC107;border:2px solid #FFC107;border-radius:50px;padding:12px 26px;font:700 16px/1 "Segoe UI",Arial,sans-serif;letter-spacing:.5px;cursor:pointer;}
-.settings-btn:active{transform:scale(.96);}
-.settings-panel{width:min(92vw,420px);max-height:80vh;overflow-y:auto;background:#1b1e27;border:2px solid #FFC107;border-radius:20px;padding:22px 20px;box-shadow:0 18px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:16px;}
-.settings-panel h2{margin:0;color:#FFC107;font:800 22px/1 "Segoe UI",Arial,sans-serif;letter-spacing:1px;text-align:center;}
-.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.set-label{color:#e8eaf0;font:600 15px/1.3 "Segoe UI",Arial,sans-serif;}
-.set-sub{color:#9aa0ad;font:400 12px/1.3 "Segoe UI",Arial,sans-serif;margin-top:3px;}
-.seg{display:flex;background:#262a35;border-radius:12px;padding:4px;gap:4px;flex:none;}
-.seg-btn{border:none;background:transparent;color:#9aa0ad;border-radius:9px;padding:8px 12px;font:800 13px/1 ui-monospace,monospace;cursor:pointer;}
-.seg-btn.active{background:#FFC107;color:#181a20;}
-.toggle{border:none;border-radius:12px;padding:9px 16px;font:800 13px/1 "Segoe UI",Arial,sans-serif;cursor:pointer;background:#7CFC90;color:#12331a;flex:none;}
-.toggle.off{background:#5a5f6a;color:#cfd3da;}
-.settings-actions{display:flex;gap:10px;justify-content:center;margin-top:4px;}
-.btn-ghost{background:transparent;border:2px solid #5a5f6a;color:#cfd3da;border-radius:50px;padding:10px 20px;font:700 14px/1 "Segoe UI",Arial,sans-serif;cursor:pointer;}
-.btn-primary{background:#FFC107;border:none;color:#181a20;border-radius:50px;padding:10px 24px;font:800 14px/1 "Segoe UI",Arial,sans-serif;cursor:pointer;}
-.settings-panel::-webkit-scrollbar{width:8px;}
-.settings-panel::-webkit-scrollbar-track{background:#262a35;border-radius:8px;}
-.settings-panel::-webkit-scrollbar-thumb{background:#FFC107;border-radius:8px;}
-/* fixpatch-css */
-#fpsCounter{left:50% !important;right:auto !important;top:0 !important;transform:translateX(-50%);}
-#settingsBtnHud{font-size:26px;line-height:1;}
-/* fixpatch2-css */
-#fpsCounter{left:max(12px, env(safe-area-inset-left)) !important;right:auto !important;top:calc(max(12px, env(safe-area-inset-top)) + 80px) !important;transform:none !important;}
-#startScreen #settingsBtn{position:absolute;margin:0;padding:0;top:max(16px, env(safe-area-inset-top));right:max(16px, env(safe-area-inset-right));width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:700 20px/1 "Segoe UI",Arial,sans-serif;letter-spacing:0;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;}
-#startScreen #settingsBtn:hover{background:rgba(255,255,255,.25);}
-#startScreen #fullScreenBtn{right:calc(max(16px, env(safe-area-inset-right)) + 46px);}
-/* fixpatch3-css */
-#startScreen #fullScreenBtn, #startScreen #settingsBtn{box-sizing:border-box;height:34px;margin:0;top:max(16px, env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;line-height:1;}
-#startScreen #settingsBtn{width:34px;padding:0;font-size:19px;}
-#startScreen #fullScreenBtn{right:calc(max(16px, env(safe-area-inset-right)) + 44px);}
-/* [PAUSEMENU] меню паузи */
-#btns{height:auto;padding:7px;}
-.pause-menu{display:grid;grid-template-columns:1fr;gap:10px;width:min(280px,80vw);}
-.pause-menu button{width:100%;padding:13px 18px;font-size:16px;border-radius:12px;}
-.pause-menu button.ghost{border:1px solid rgba(255,255,255,.25);}
-#pauseScreen h1{margin-bottom:4px;}
-@media (max-height:480px){
-  #pauseScreen{gap:8px;padding:10px;}
-  #pauseScreen h1{font-size:26px;text-shadow:0 2px 0 #b8860b;margin-bottom:0;}
-  .pause-menu{grid-template-columns:1fr 1fr;width:min(460px,86vw);gap:8px;}
-  .pause-menu button{padding:10px 12px;font-size:14px;}
-  .pause-menu #resumeBtn{grid-column:1 / -1;}
-}
+
+  /* Screen transitions */
+  .screen{opacity:0;overscroll-behavior:none;transition:opacity .3s ease}
+  .screen.active{opacity:1}
+  .screen.leaving{opacity:1;pointer-events:none;z-index:19}
+  .screen.in-fwd{animation:inR .45s cubic-bezier(.22,1,.36,1) backwards}
+  .screen.in-back{animation:inL .45s cubic-bezier(.22,1,.36,1) backwards}
+  .screen.in-pop{animation:popIn .4s cubic-bezier(.22,1,.36,1) backwards}
+  .screen.out-fwd{animation:outL .3s ease-in forwards}
+  .screen.out-back{animation:outR .3s ease-in forwards}
+  .screen.out-fade{animation:fadeOut .3s ease forwards}
+  .screen.leaving.out-iris{z-index:60;animation:iris .85s cubic-bezier(.65,0,.35,1) forwards}
+  .out-iris #splashLogo{animation:logoOut .85s ease-in forwards}
+  .out-iris .loader-wrap,.out-iris #splashText{opacity:0;transition:opacity .2s}
+  .screen.enter > *:not(.dim-overlay){animation:rise .55s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--d0,120ms) + var(--i,0)*70ms)}
+  @keyframes inR{from{opacity:0;transform:translateX(9vw) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes inL{from{opacity:0;transform:translateX(-9vw) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes outL{to{opacity:0;transform:translateX(-9vw) scale(.97)}}
+  @keyframes outR{to{opacity:0;transform:translateX(9vw) scale(.97)}}
+  @keyframes popIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+  @keyframes fadeOut{to{opacity:0}}
+  @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes iris{from{clip-path:circle(150% at 50% 50%)}to{clip-path:circle(0% at 50% 50%)}}
+  @keyframes logoOut{to{transform:scale(1.3);opacity:.6}}
+  @keyframes logoDrop{0%{opacity:0;transform:translateY(-60px) scale(.7)}100%{opacity:1;transform:none}}
+  @keyframes floaty{50%{transform:translateY(-6px)}}
+  @keyframes pulseBtn{50%{box-shadow:0 4px 30px rgba(255,193,7,.6)}}
+  #splashLogo{animation:logoDrop .9s cubic-bezier(.34,1.56,.64,1) backwards}
+  #startLogo{animation:logoDrop .9s cubic-bezier(.34,1.56,.64,1) .35s backwards, floaty 4s ease-in-out 1.3s infinite}
+  #startBtn{animation:pulseBtn 2.4s ease-in-out 1.6s infinite}
+  #shiftLoaderBar{width:0%;height:100%;background:linear-gradient(90deg,#ffb300,#ffd54f);transition:width .1s linear}
+
+  /* Shared menu background (same photo as main menu, no game behind) */
+  .menu-bg{background:linear-gradient(rgba(12,14,20,.5),rgba(12,14,20,.82)),#0c0e14 url('background.jpeg') center / cover no-repeat}
+  .menu-bg .settings-box,.menu-bg .result-card{background:rgba(20,22,30,.72);backdrop-filter:blur(8px)}
+
+  /* HUD / controls slide in when the shift starts */
+  #hud,#touchControls{transition:opacity .4s ease,transform .55s cubic-bezier(.22,1,.36,1)}
+  body:not(.in-game) #hud{opacity:0;transform:translateY(-18px)}
+  body:not(.in-game) #touchControls{opacity:0;transform:translateY(26px)}
+
+  /* Shutter curtain between menu and game */
+  #curtain{position:fixed;inset:0;z-index:90;display:none;overflow:hidden;pointer-events:auto}
+  #curtain.on{display:flex}
+  #curtain i{flex:1;margin-right:-1px;background:linear-gradient(180deg,#232838,#0d0f15);border-bottom:6px solid var(--accent);transform:translateY(-105%)}
+  #curtain.cover i{animation:slatDown .42s cubic-bezier(.7,0,.3,1) both;animation-delay:calc(var(--k)*45ms)}
+  #curtain.reveal i{animation:slatUp .42s cubic-bezier(.7,0,.3,1) both;animation-delay:calc(var(--k)*45ms)}
+  #curtain img{position:absolute;left:50%;top:50%;width:clamp(120px,24vw,200px);transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+  #curtain.cover img{animation:curLogo .45s cubic-bezier(.34,1.56,.64,1) .35s both}
+  #curtain.reveal img{animation:curLogoOut .3s ease-in both}
+  @keyframes slatDown{from{transform:translateY(-105%)}to{transform:none}}
+  @keyframes slatUp{from{transform:none}to{transform:translateY(-105%)}}
+  @keyframes curLogo{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes curLogoOut{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+
+  /* Countdown + GO! */
+  #countdownNumber.pop{animation:cdPop .8s cubic-bezier(.2,1.3,.4,1) both}
+  @keyframes cdPop{0%{opacity:0;transform:scale(2.4)}35%{opacity:1;transform:scale(.95)}60%{transform:scale(1)}100%{opacity:1;transform:scale(1)}}
+  #goFlash{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;font-size:clamp(80px,22vw,170px);font-weight:900;color:var(--accent);text-shadow:0 7px 0 #9b6b00;pointer-events:none;opacity:0}
+  #goFlash.run{animation:goPop .75s cubic-bezier(.2,1.2,.4,1) both}
+  @keyframes goPop{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
+  .pause-actions {
+    display:flex; gap:18px; flex-wrap:wrap; justify-content:center; align-items:center;
+  }
+  .pause-icon-btn {
+    width:96px; height:96px; border-radius:24px;
+    display:flex; flex-direction:column; gap:6px; padding:10px;
+    font-size:12px; font-weight:800; letter-spacing:.4px;
+  }
+  .pause-icon-btn svg { width:34px; height:34px; }
 </style>
 </head>
 <body>
 <div id="rotateWarning" aria-hidden="true">
-  <div style="font-size: 64px; line-height: 1;">🔄</div>
-  <p style="font-size: clamp(16px, 4vw, 22px); max-width: 300px;">Please rotate your device to landscape mode to play</p>
-  <button id="rotateSkipBtn" style="margin-top: 20px; padding: 12px 28px; background: #FFC107; border: none; border-radius: 50px; color: #1a1a2e; font-size: clamp(14px, 3vw, 18px); font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255,193,7,.4);">Play Anyway</button>
+  <div style="font-size:64px;line-height:1;color:#FFC107;">🔄</div>
+  <p id="rotateMsg" style="font-size:clamp(16px,4vw,22px);max-width:300px;">Please rotate your device to landscape mode to play</p>
+  <button class="primary" id="rotateSkipBtn">Play Anyway</button>
 </div>
+
 <div id="wrap"><div id="stage">
   <canvas id="c"></canvas>
-  <div id="fpsCounter" style="display:none;position:fixed;left:0;top:0;z-index:999;pointer-events:none;color:#FFFF00;font:800 18px/1 ui-monospace,monospace;letter-spacing:.5px;padding:6px 8px;text-shadow:0 0 3px #000,0 0 6px #000,1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000;">0 fps</div>
 
   <div id="hud">
     <div class="panel" id="stats">
-      <div class="stats-row">Earned <b id="earnings">0.00 zł</b></div>
-      <div class="stats-row">Delivered: <span id="delivered">0/10</span> &nbsp;|&nbsp; Shift: <span id="shiftTime">0:00</span></div>
+      <div class="stats-row"><span id="lblEarned">Earned</span> <b id="earnings">0.00 zł</b></div>
+      <div class="stats-row"><span id="lblDelivered">Delivered:</span> <span id="delivered">0/10</span> &nbsp;|&nbsp; <span id="lblShift">Shift:</span> <span id="shiftTime">0:00</span></div>
     </div>
     <div class="panel" id="btns">
-      <button class="icon-btn" id="pauseBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13,19V5h6V19H13ZM5,19V5h6V19H5Zm10-2h2V7H15V17ZM7,17H9V7H7V17ZM7,7V17V7Zm8,0V17V7Z"/></svg></button>
+      <button class="icon-btn" id="pauseBtn" title="Pause"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13,19V5h6V19H13ZM5,19V5h6V19H5Z"/></svg></button>
+      <button class="icon-btn" id="restartBtn" title="Restart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,20q-3.35,0-5.68-2.32T4,12T6.33,6.32T12,4q1.73,0 3.3,0.71Q16.88,5.43 18,6.75V4h2v7H13V9h4.2q-0.8-1.4-2.19-2.2T12,6Q9.5,6 7.75,7.75T6,12t1.75,4.25T12,18q1.93,0 3.48-1.1T17.65,14h2.1q-0.7,2.65-2.85,4.32T12,20Z"/></svg></button>
     </div>
     <div class="panel" id="hint"><kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause</div>
   </div>
@@ -329,80 +340,1248 @@
       <div class="tbtn jump-btn" id="btnJump">JUMP</div>
     </div>
   </div>
+</div></div>
+
+<!-- 7s SPLASH / LOADING SCREEN -->
+<div class="screen active" id="splashScreen">
+  <img src="logo.png" alt="Globo Rush" id="splashLogo">
+  <div class="loader-wrap"><div id="loaderBar"></div></div>
+  <div id="splashText">Loading... 0%</div>
 </div>
-</div>
 
-  <div class="screen" id="startScreen">
-    <div class="dim-overlay"></div>
-    <button id="fullScreenBtn" class="top-right-btn">⛶ Fullscreen</button>
-    <button id="settingsBtn" class="settings-btn" title="Settings" aria-label="Settings">⚙</button>
-    <div id="startTopHalf">
-      <img src="assets/img/logo.png" alt="Globo Rush" id="startLogo">
-    </div>
-    <div id="startBottomHalf">
-      <button id="startBtn">Start Delivery</button>
-    </div>
-  </div>
-
-  <div class="screen" id="countdownScreen" aria-live="assertive">
-    <div id="countdownNumber">3</div>
-    <div id="countdownCaption">GET READY!</div>
-  </div>
-
-  <div class="screen" id="pauseScreen">
-    <h1>PAUSED</h1>
-    <div class="pause-menu">
-      <button id="resumeBtn">▶ Resume</button>
-      <button id="restartBtn" class="ghost">↻ Restart</button>
-      <button id="fsBtn" class="ghost">⛶ Fullscreen</button>
-      <button id="pauseSettingsBtn" class="ghost">⚙ Settings</button>
-      <button id="menuBtn" class="ghost">⌂ Main menu</button>
-    </div>
-  </div>
-
-  <div class="screen" id="endScreen">
-  <h1>🏁 SHIFT COMPLETE</h1>
-  <div class="result-card">
-    <div style="font-size:14px; opacity:.8;">TIME TO COMPLETE 10 ORDERS</div>
-    <div class="rate-highlight" id="completionTime"
-         style="font-size:clamp(48px,10vw,68px); color:#FFC107;">
-      00:00
-    </div>
-    <div class="result-sub" id="endSummary">
-      Delivered: 10/10
-    </div>
-    <div style="height:1px;background:rgba(255,255,255,.2);margin:5px 0;"></div>
-    <div class="result-sub">
-      Total earned: <b id="finalEarnings">0.00 zł</b>
-    </div>
-    <div class="result-sub">
-      Average per order: <b id="averageEarnings">0.00 zł</b>
-    </div>
-  </div>
-  <button id="playAgainBtn"
-          style="font-size:17px;padding:12px 26px;">
-    Play Again
-  </button>
-</div>
-<div class="screen" id="settingsScreen" hidden>
+<!-- START SCREEN -->
+<div class="screen" id="startScreen">
   <div class="dim-overlay"></div>
-  <div class="settings-panel">
-    <h2>⚙ Settings</h2>
-    <div class="set-row"><div><div class="set-label">Frame rate</div><div class="set-sub">60 — capped at 60 FPS; MAX — full refresh rate of your screen</div></div>
-      <div class="seg"><button class="seg-btn" data-fps="max">MAX</button><button class="seg-btn" data-fps="60">60</button></div></div>
-    <div class="set-row"><div class="set-label">Sound</div><button class="toggle" id="sndToggle">ON</button></div>
-    <div class="set-row"><div class="set-label">FPS counter</div><button class="toggle" id="fpsToggle">ON</button></div>
-    <div class="settings-actions"><button class="btn-ghost" id="settingsReset">Reset</button><button class="btn-primary" id="settingsClose">Done</button></div>
+  <button class="menu-corner-btn" id="openProfileBtn" title="Profile">👤</button>
+  <button class="menu-corner-btn" id="openSettingsBtn" title="Settings">⚙️</button>
+  <div id="startTopHalf">
+    <img src="logo.png" alt="Globo Rush" id="startLogo">
+  </div>
+  <div id="startBottomHalf">
+    <button class="primary" id="startBtn">Start Delivery</button>
+    <button id="openChallengesBtn">🏅 Challenges</button>
   </div>
 </div>
-<!-- fixpatch: скрипти після панелі налаштувань -->
-<script src="js/setup.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/input.js"></script>
-<script src="js/level.js"></script>
-<script src="js/state.js"></script>
-<script src="js/physics.js"></script>
-<script src="js/render.js"></script>
-<script src="js/main.js"></script>
+
+<!-- MODE SELECT -->
+<div class="screen menu-bg" id="modeScreen">
+  <h1 id="modeTitle">Select Mode</h1>
+  <div class="mode-grid">
+    <button class="mode-card" data-mode="classic">
+      <div class="mode-icon">📦</div>
+      <div class="mode-title" id="modeClassicTitle">Classic</div>
+      <div class="mode-desc" id="modeClassicDesc">Deliver 10 orders as fast as you can</div>
+      <div class="mode-best" id="modeClassicBest"></div>
+    </button>
+    <button class="mode-card" data-mode="rush">
+      <div class="mode-icon">⏱️</div>
+      <div class="mode-title" id="modeRushTitle">Rush Hour</div>
+      <div class="mode-desc" id="modeRushDesc">120 seconds, ×1.35 payout bonus</div>
+      <div class="mode-best" id="modeRushBest"></div>
+    </button>
+    <button class="mode-card" data-mode="free_roam">
+      <div class="mode-icon">🛵</div>
+      <div class="mode-title" id="modeFreeTitle">Free Roam</div>
+      <div class="mode-desc" id="modeFreeDesc">Relaxed riding with no timer limit</div>
+      <div class="mode-best" id="modeFreeBest"></div>
+    </button>
+  </div>
+  <button class="ghost" id="modeBackBtn">← Back</button>
+</div>
+
+<!-- PROFILE SCREEN (Name + Full Stats) -->
+<div class="screen menu-bg" id="profileScreen">
+  <h1 id="profileTitle">Profile</h1>
+  <div class="settings-box">
+    <div class="setting-row">
+      <span id="lblPlayerName">Rider Name</span>
+      <input type="text" id="playerNameInput" maxlength="20" placeholder="Courier">
+    </div>
+    <div style="height:1px;background:rgba(255,255,255,.15);"></div>
+    <div class="setting-row"><span id="lblTotalEarned">Total earned</span><b id="statTotalEarned" style="color:#7CFC90">0.00 zł</b></div>
+    <div class="setting-row"><span id="lblTotalDelivered">Total delivered</span><b id="statTotalDelivered" style="color:#FFC107">0</b></div>
+    <div class="setting-row"><span id="lblBestClassic">Best Classic time</span><b id="statBestClassic">—</b></div>
+    <div class="setting-row"><span id="lblBestRush">Best Rush Hour (zł)</span><b id="statBestRush">—</b></div>
+    <div class="setting-row"><span id="lblBestFree">Free Roam delivered</span><b id="statBestFree">0</b></div>
+    <div class="setting-row"><span id="lblNoFallShifts">Clean shifts (0 falls)</span><b id="statCleanShifts">0</b></div>
+  </div>
+  <div class="btn-row">
+    <button class="ghost" id="resetSaveBtn" style="color:#ff8a8a;border-color:rgba(255,107,107,.4);">Reset Progress</button>
+    <button class="ghost" id="profileBackBtn">← Back</button>
+  </div>
+</div>
+
+<!-- CHALLENGES SCREEN -->
+<div class="screen menu-bg" id="challengesScreen">
+  <h1 id="challengesTitle">Challenges</h1>
+  <div class="settings-box" style="width:min(520px,94vw);">
+    <div class="challenge-list" id="challengeList"></div>
+  </div>
+  <button class="ghost" id="challengesBackBtn">← Back</button>
+</div>
+
+<!-- SETTINGS SCREEN -->
+<div class="screen menu-bg" id="settingsScreen">
+  <h1 id="settingsTitle">Settings</h1>
+  <div class="settings-box">
+    <div class="setting-row">
+      <span id="lblLang">Language</span>
+      <select id="langSelect">
+        <option value="uk">Українська</option>
+        <option value="en">English</option>
+        <option value="pl">Polski</option>
+        <option value="ru">Русский</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span id="lblSound">Sound</span>
+      <button class="toggle-btn on" id="toggleSoundBtn">ON</button>
+    </div>
+    <div class="setting-row">
+      <span id="lblMusic">Music</span>
+      <button class="toggle-btn on" id="toggleMusicBtn">ON</button>
+    </div>
+    <div class="setting-row">
+      <span id="lblVibration">Vibration</span>
+      <button class="toggle-btn on" id="toggleVibBtn">ON</button>
+    </div>
+    <div class="setting-row">
+      <span id="lblHighHz">Refresh Rate</span>
+      <button class="toggle-btn on" id="toggleHzBtn">120 Hz</button>
+    </div>
+    <button id="buildVersionBtn" title="Open README">v2.2.0-build.20261219</button>
+  </div>
+  <button class="ghost" id="settingsBackBtn">← Back</button>
+</div>
+
+<!-- README MODAL -->
+<div class="screen menu-bg" id="readmeScreen">
+  <h1>README.md</h1>
+  <div class="settings-box" style="width:min(620px,94vw);">
+    <pre id="readmePre"></pre>
+  </div>
+  <button class="ghost" id="readmeBackBtn">← Back</button>
+</div>
+
+<!-- 2s SHIFT LOADING SCREEN -->
+<div class="screen" id="shiftLoadingScreen" style="z-index:28;background:radial-gradient(circle at center, #1d2230 0%, #0d0f15 100%);gap:16px;">
+  <img src="logo.png" alt="Globo Rush" style="width:clamp(140px,28vw,220px);filter:drop-shadow(0 6px 18px rgba(0,0,0,.55));">
+  <div class="loader-wrap"><div id="shiftLoaderBar"></div></div>
+  <div id="shiftLoaderText" style="font-size:13px;letter-spacing:1.5px;opacity:.85;text-transform:uppercase;">Loading... 0%</div>
+</div>
+
+<div class="screen" id="countdownScreen" aria-live="assertive">
+  <div id="countdownNumber">3</div>
+  <div id="countdownCaption">GET READY!</div>
+</div>
+
+<div class="screen" id="pauseScreen">
+  <div class="pause-actions">
+    <button class="primary pause-icon-btn" id="resumeBtn" title="Resume">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8,5.14V19.14L19,12.14L8,5.14Z"/></svg>
+      <span id="lblResume">Resume</span>
+    </button>
+    <button class="ghost pause-icon-btn" id="pauseEndShiftBtn" style="display:none;" title="Finish Shift">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.4,6L14,4H5V21H7V14H12.6L13,16H20V6H14.4Z"/></svg>
+      <span id="lblFinishShift">Finish</span>
+    </button>
+    <button class="ghost pause-icon-btn" id="pauseHomeBtn" title="Home">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></svg>
+      <span id="lblHome">Home</span>
+    </button>
+  </div>
+</div>
+
+<div class="screen" id="endScreen">
+  <h1 id="endTitle">🏁 SHIFT COMPLETE</h1>
+  <div class="result-card">
+    <div style="font-size:14px;opacity:.8;" id="endTimeLabel">TIME TO COMPLETE 10 ORDERS</div>
+    <div class="rate-highlight" id="completionTime">00:00</div>
+    <div class="result-sub" id="endSummary">Delivered: 10/10</div>
+    <div style="height:1px;background:rgba(255,255,255,.2);margin:4px 0;"></div>
+    <div class="result-sub"><span id="lblFinalEarned">Total earned:</span> <b id="finalEarnings">0.00 zł</b></div>
+    <div class="result-sub"><span id="lblAvgEarned">Average per order:</span> <b id="averageEarnings">0.00 zł</b></div>
+  </div>
+  <div class="btn-row">
+    <button class="primary" id="playAgainBtn" style="font-size:16px;padding:12px 26px;">Play Again</button>
+    <button class="ghost" id="endHomeBtn" style="font-size:16px;padding:12px 26px;">Home</button>
+  </div>
+</div>
+
+<div id="curtain" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><img src="logo.png" alt=""></div>
+<div id="goFlash">GO!</div>
+
+<script>
+"use strict";
+
+/* ---------- [0] Build Info, README, Localization, Save Data ---------- */
+const BUILD_VERSION = 'v2.2.0-build.20261219';
+const README_TEXT = `# Globo Rush — Scooter Delivery
+Сборка: ${BUILD_VERSION}
+
+## Изменения v2.2.0
+- Графика: чёткий рендер в родном разрешении экрана, новые здания с окнами и дымкой, солнце и облака, дома клиентов, магазины с навесом, доски-платформы, тёмные ямы, тени.
+- Музыка меню больше не включается во время игры.
+- Единый фон (как в меню) у Профиля, Настроек, Режимов, Челленджей и README.
+- Иконка приложения в стиле заставки.
+- Анимации переходов: заставка → меню (ирис), экраны меню (слайд), меню ↔ игра (шторка), отсчёт и «GO!», пауза и финиш.
+- Исправлена невидимая полоска загрузки смены.
+
+## Изменения v2.1.0
+- Загрузочный экран 7 секунд при запуске.
+- Фоновая музыка сразу при открытии приложения (synth-луп + опциональный music.mp3).
+- Убраны кнопки «На весь экран»; включён автоматический immersive fullscreen.
+- Увеличены кнопки управления в игре; все кнопки приведены к единому стилю.
+- Настройки перенесены в правый верхний угол, в левый верхний добавлен Профиль (имя + статистика).
+- Статистика внизу меню заменена на Челленджи (достижения с прогрессом).
+- В правом нижнем углу настроек добавлен номер сборки с переходом в README.
+- Обновлена иконка игры (SVG favicon + manifest.json).
+
+## Изменения v2.0.0
+- 3 режима: Classic (10 заказов), Rush Hour (120 сек, ×1.35), Free Roam.
+- Сохранения в localStorage, автоязык (uk/en/pl/ru), вибрация, 60/120 Hz.
+- Fixed timestep 1/120 s, Gamepad API, кнопка «Домой».`;
+
+const STORAGE_KEY = 'globo_rush_save_v2';
+const SUPPORTED_LANGS = ['uk', 'en', 'pl', 'ru'];
+
+const I18N = {
+  uk: {
+    loading: 'Завантаження...', rotateMsg: 'Поверніть пристрій горизонтально', playAnyway: 'Грати все одно',
+    startDelivery: 'Почати доставку', challenges: '🏅 Челенджі', profile: 'Профіль', riderName: 'Ім’я кур’єра',
+    settings: 'Налаштування', selectMode: 'Оберіть режим', classic: 'Класика', classicDesc: '10 замовлень на швидкість',
+    rush: 'Година пік', rushDesc: '120 секунд, бонус ×1.35', freeRoam: 'Вільна їзда', freeRoamDesc: 'Без таймера і ворога',
+    back: '← Назад', language: 'Мова', sound: 'Звук', music: 'Музика', vibration: 'Вібрація', refreshRate: 'Частота',
+    on: 'УВІМК', off: 'ВИМК', totalEarned: 'Всього зароблено', totalDelivered: 'Всього доставлено',
+    bestClassic: 'Найкращий час (Класика)', bestRush: 'Рекорд (Година пік)', bestFree: 'Доставлено (Вільна)',
+    cleanShifts: 'Чисті зміни (0 падінь)', resetProgress: 'Скинути прогрес', resetConfirm: 'Скинути весь прогрес?',
+    earned: 'Зароблено', delivered: 'Доставлено:', shift: 'Зміна:', left: 'Залишилось:', jump: 'СТРИБОК',
+    getReady: 'ПРИГОТУЙТЕСЬ!', resume: 'Продовжити', finishShift: 'Завершити зміну', home: 'Додому',
+    shiftComplete: '🏁 ЗМІНУ ЗАВЕРШЕНО', timeToComplete: 'ЧАС 10 ЗАМОВЛЕНЬ', rushResultLabel: 'ЗАРОБІТОК ЗА 120 СЕК',
+    freeResultLabel: 'ЧАС ВІЛЬНОЇ ЇЗДИ', totalEarnedEnd: 'Всього зароблено:', avgEarnedEnd: 'Середнє за замовлення:',
+    playAgain: 'Грати знову', bestPrefix: 'Рекорд:', done: 'Виконано',
+    deliveredSummary: (d, g) => g ? `Доставлено ${d}/${g} замовлень` : `Доставлено ${d} замовлень`,
+    hint: '<kbd>A</kbd>/<kbd>D</kbd> їзда &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> стрибок &nbsp; <kbd>R</kbd> рестарт &nbsp; <kbd>P</kbd> пауза'
+  },
+  en: {
+    loading: 'Loading...', rotateMsg: 'Please rotate your device to landscape mode to play', playAnyway: 'Play Anyway',
+    startDelivery: 'Start Delivery', challenges: '🏅 Challenges', profile: 'Profile', riderName: 'Rider Name',
+    settings: 'Settings', selectMode: 'Select Mode', classic: 'Classic', classicDesc: 'Deliver 10 orders as fast as you can',
+    rush: 'Rush Hour', rushDesc: '120 seconds, ×1.35 payout bonus', freeRoam: 'Free Roam', freeRoamDesc: 'Relaxed riding, no timer or enemy',
+    back: '← Back', language: 'Language', sound: 'Sound', music: 'Music', vibration: 'Vibration', refreshRate: 'Refresh Rate',
+    on: 'ON', off: 'OFF', totalEarned: 'Total earned', totalDelivered: 'Total delivered',
+    bestClassic: 'Best Classic time', bestRush: 'Best Rush Hour (zł)', bestFree: 'Free Roam delivered',
+    cleanShifts: 'Clean shifts (0 falls)', resetProgress: 'Reset Progress', resetConfirm: 'Reset all saved progress?',
+    earned: 'Earned', delivered: 'Delivered:', shift: 'Shift:', left: 'Left:', jump: 'JUMP',
+    getReady: 'GET READY!', resume: 'Resume', finishShift: 'Finish Shift', home: 'Home',
+    shiftComplete: '🏁 SHIFT COMPLETE', timeToComplete: 'TIME TO COMPLETE 10 ORDERS', rushResultLabel: 'EARNED IN 120 SECONDS',
+    freeResultLabel: 'FREE ROAM TIME', totalEarnedEnd: 'Total earned:', avgEarnedEnd: 'Average per order:',
+    playAgain: 'Play Again', bestPrefix: 'Best:', done: 'Done',
+    deliveredSummary: (d, g) => g ? `Delivered ${d}/${g} orders` : `Delivered ${d} orders`,
+    hint: '<kbd>A</kbd>/<kbd>D</kbd> ride &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pause'
+  },
+  pl: {
+    loading: 'Ładowanie...', rotateMsg: 'Obróć urządzenie poziomo, aby zagrać', playAnyway: 'Graj mimo to',
+    startDelivery: 'Rozpocznij dostawę', challenges: '🏅 Wyzwania', profile: 'Profil', riderName: 'Imię kuriera',
+    settings: 'Ustawienia', selectMode: 'Wybierz tryb', classic: 'Klasyczny', classicDesc: '10 zamówień na czas',
+    rush: 'Godziny szczytu', rushDesc: '120 sekund, bonus ×1.35', freeRoam: 'Swobodna jazda', freeRoamDesc: 'Bez limitu czasu i wroga',
+    back: '← Wstecz', language: 'Język', sound: 'Dźwięk', music: 'Muzyka', vibration: 'Wibracje', refreshRate: 'Odświeżanie',
+    on: 'WŁ', off: 'WYŁ', totalEarned: 'Łącznie zarobiono', totalDelivered: 'Łącznie dostarczono',
+    bestClassic: 'Najlepszy czas (Klasyczny)', bestRush: 'Rekord (Godziny szczytu)', bestFree: 'Dostarczono (Swobodna)',
+    cleanShifts: 'Czyste zmiany (0 upadków)', resetProgress: 'Resetuj postęp', resetConfirm: 'Zresetować cały postęp?',
+    earned: 'Zarobiono', delivered: 'Dostarczono:', shift: 'Zmiana:', left: 'Pozostało:', jump: 'SKOK',
+    getReady: 'GOTOWY!', resume: 'Wznów', finishShift: 'Zakończ zmianę', home: 'Strona główna',
+    shiftComplete: '🏁 ZMIANA ZAKOŃCZONA', timeToComplete: 'CZAS 10 ZAMÓWIEŃ', rushResultLabel: 'ZAROBEK W 120 SEKUND',
+    freeResultLabel: 'CZAS SWOBODNEJ JAZDY', totalEarnedEnd: 'Łącznie zarobiono:', avgEarnedEnd: 'Średnia za zamówienie:',
+    playAgain: 'Zagraj ponownie', bestPrefix: 'Rekord:', done: 'Gotowe',
+    deliveredSummary: (d, g) => g ? `Dostarczono ${d}/${g} zamówień` : `Dostarczono ${d} zamówień`,
+    hint: '<kbd>A</kbd>/<kbd>D</kbd> jazda &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> skok &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>P</kbd> pauza'
+  },
+  ru: {
+    loading: 'Загрузка...', rotateMsg: 'Пожалуйста, поверните устройство горизонтально', playAnyway: 'Играть всё равно',
+    startDelivery: 'Начать доставку', challenges: '🏅 Челленджи', profile: 'Профиль', riderName: 'Имя курьера',
+    settings: 'Настройки', selectMode: 'Выберите режим', classic: 'Классика', classicDesc: '10 заказов как можно быстрее',
+    rush: 'Час пик', rushDesc: '120 секунд, бонус ×1.35 к оплате', freeRoam: 'Свободная езда', freeRoamDesc: 'Без таймера и врага',
+    back: '← Назад', language: 'Язык', sound: 'Звук', music: 'Музыка', vibration: 'Вибрация', refreshRate: 'Частота экрана',
+    on: 'ВКЛ', off: 'ВЫКЛ', totalEarned: 'Всего заработано', totalDelivered: 'Всего доставлено',
+    bestClassic: 'Лучшее время (Классика)', bestRush: 'Рекорд (Час пик)', bestFree: 'Доставлено (Свободная)',
+    cleanShifts: 'Чистые смены (0 падений)', resetProgress: 'Сбросить прогресс', resetConfirm: 'Сбросить весь сохранённый прогресс?',
+    earned: 'Заработано', delivered: 'Доставлено:', shift: 'Смена:', left: 'Осталось:', jump: 'ПРЫЖОК',
+    getReady: 'ПРИГОТОВЬТЕСЬ!', resume: 'Продолжить', finishShift: 'Завершить смену', home: 'Домой',
+    shiftComplete: '🏁 СМЕНА ЗАВЕРШЕНА', timeToComplete: 'ВРЕМЯ ВЫПОЛНЕНИЯ 10 ЗАКАЗОВ', rushResultLabel: 'ЗАРАБОТАНО ЗА 120 СЕКУНД',
+    freeResultLabel: 'ВРЕМЯ В СВОБОДНОЙ ЕЗДЕ', totalEarnedEnd: 'Всего заработано:', avgEarnedEnd: 'Среднее за заказ:',
+    playAgain: 'Играть снова', bestPrefix: 'Рекорд:', done: 'Выполнено',
+    deliveredSummary: (d, g) => g ? `Успешно доставлено ${d}/${g} заказов` : `Успешно доставлено ${d} заказов`,
+    hint: '<kbd>A</kbd>/<kbd>D</kbd> езда &nbsp; <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> прыжок &nbsp; <kbd>R</kbd> рестарт &nbsp; <kbd>P</kbd> пауза'
+  }
+};
+
+function detectDeviceLanguage(){
+  const list = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for(const raw of list){
+    if(!raw) continue;
+    const base = raw.toLowerCase().split('-')[0];
+    if(SUPPORTED_LANGS.includes(base)) return base;
+  }
+  return 'en';
+}
+
+const defaultSave = () => ({
+  profile: { name: 'Courier' },
+  settings: { lang: detectDeviceLanguage(), sound: true, music: true, vibration: true, highHz: true },
+  stats: { totalEarned: 0, totalDelivered: 0, bestClassicTime: null, bestRushEarned: 0, freeDelivered: 0, cleanShifts: 0, maxBoosts: 0 }
+});
+
+let saveData = defaultSave();
+function loadSave(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    if(parsed.profile) saveData.profile = { ...saveData.profile, ...parsed.profile };
+    if(parsed.settings){
+      saveData.settings = { ...saveData.settings, ...parsed.settings };
+      if(!SUPPORTED_LANGS.includes(saveData.settings.lang)) saveData.settings.lang = detectDeviceLanguage();
+    }
+    if(parsed.stats) saveData.stats = { ...saveData.stats, ...parsed.stats };
+  } catch(e){}
+}
+function persistSave(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch(e){} }
+loadSave();
+
+function t(key){
+  const dict = I18N[saveData.settings.lang] || I18N.en;
+  return dict[key] !== undefined ? dict[key] : (I18N.en[key] ?? key);
+}
+
+const CHALLENGES = [
+  { id:'first_10',  title:'Первый десяток', desc:'Доставить суммарно 10 заказов', target:10,  val:s=>s.totalDelivered },
+  { id:'pro_50',    title:'Ветеран улиц',   desc:'Доставить суммарно 50 заказов', target:50,  val:s=>s.totalDelivered },
+  { id:'cash_200',  title:'Первая касса',   desc:'Заработать суммарно 200 zł',    target:200, val:s=>Math.floor(s.totalEarned) },
+  { id:'no_fall',   title:'Безаварийный',   desc:'Завершить смену без падений',   target:1,   val:s=>s.cleanShifts },
+  { id:'rush_120',  title:'Король часа пик',desc:'Заработать 120 zł в Rush Hour', target:120, val:s=>Math.floor(s.bestRushEarned) },
+  { id:'speed_run', title:'Спидраннер',     desc:'Классика быстрее 1:30',         target:1,   val:s=>(s.bestClassicTime!==null && s.bestClassicTime<=90)?1:0 }
+];
+
+function renderChallenges(){
+  const box = document.getElementById('challengeList');
+  box.innerHTML = '';
+  for(const ch of CHALLENGES){
+    const cur = Math.min(ch.target, ch.val(saveData.stats));
+    const pct = Math.round((cur / ch.target) * 100);
+    const done = cur >= ch.target;
+    const el = document.createElement('div');
+    el.className = 'ch-item' + (done ? ' done' : '');
+    el.innerHTML = `<div class="ch-head"><span>${done ? '✅ ' : '🎯 '}${ch.title}</span><span>${done ? t('done') : `${cur}/${ch.target}`}</span></div>
+      <div class="ch-desc">${ch.desc}</div>
+      <div class="ch-bar"><div style="width:${pct}%"></div></div>`;
+    box.appendChild(el);
+  }
+}
+
+const GAME_MODES = {
+  classic: { id:'classic', goalDeliveries:10, timeLimit:null, payoutMult:1.0 },
+  rush: { id:'rush', goalDeliveries:null, timeLimit:120, payoutMult:1.35 },
+  free_roam: { id:'free_roam', goalDeliveries:null, timeLimit:null, payoutMult:0.75 }
+};
+let currentMode = GAME_MODES.classic;
+
+function vibrate(ms=25, strong=0.35){
+  if(!saveData.settings.vibration) return;
+  try { if(navigator.vibrate) navigator.vibrate(ms); } catch(e){}
+  try {
+    const padsList = navigator.getGamepads ? navigator.getGamepads() : [];
+    for(const gp of padsList){
+      if(gp?.vibrationActuator?.playEffect){
+        gp.vibrationActuator.playEffect('dual-rumble', { duration: Math.max(40, ms), strongMagnitude: strong, weakMagnitude: strong*0.6 }).catch(()=>{});
+      }
+    }
+  } catch(e){}
+}
+
+function tryImmersiveFullscreen(){
+  try {
+    const el = document.documentElement;
+    if(!document.fullscreenElement && el.requestFullscreen){
+      el.requestFullscreen({ navigationUI: 'hide' }).catch(()=>{});
+    }
+  } catch(e){}
+  try {
+    if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{});
+  } catch(e){}
+}
+
+function applyTranslations(){
+  document.documentElement.lang = saveData.settings.lang;
+  document.getElementById('rotateMsg').textContent = t('rotateMsg');
+  document.getElementById('rotateSkipBtn').textContent = t('playAnyway');
+  document.getElementById('startBtn').textContent = t('startDelivery');
+  document.getElementById('openChallengesBtn').textContent = t('challenges');
+  document.getElementById('profileTitle').textContent = t('profile');
+  document.getElementById('lblPlayerName').textContent = t('riderName');
+  document.getElementById('playerNameInput').value = saveData.profile.name || 'Courier';
+  document.getElementById('challengesTitle').textContent = t('challenges');
+  document.getElementById('modeTitle').textContent = t('selectMode');
+  document.getElementById('modeClassicTitle').textContent = t('classic');
+  document.getElementById('modeClassicDesc').textContent = t('classicDesc');
+  document.getElementById('modeRushTitle').textContent = t('rush');
+  document.getElementById('modeRushDesc').textContent = t('rushDesc');
+  document.getElementById('modeFreeTitle').textContent = t('freeRoam');
+  document.getElementById('modeFreeDesc').textContent = t('freeRoamDesc');
+  document.getElementById('modeBackBtn').textContent = t('back');
+  document.getElementById('settingsTitle').textContent = t('settings');
+  document.getElementById('lblLang').textContent = t('language');
+  document.getElementById('lblSound').textContent = t('sound');
+  document.getElementById('lblMusic').textContent = t('music');
+  document.getElementById('lblVibration').textContent = t('vibration');
+  document.getElementById('lblHighHz').textContent = t('refreshRate');
+  document.getElementById('settingsBackBtn').textContent = t('back');
+  document.getElementById('profileBackBtn').textContent = t('back');
+  document.getElementById('challengesBackBtn').textContent = t('back');
+  document.getElementById('readmeBackBtn').textContent = t('back');
+  document.getElementById('lblTotalEarned').textContent = t('totalEarned');
+  document.getElementById('lblTotalDelivered').textContent = t('totalDelivered');
+  document.getElementById('lblBestClassic').textContent = t('bestClassic');
+  document.getElementById('lblBestRush').textContent = t('bestRush');
+  document.getElementById('lblBestFree').textContent = t('bestFree');
+  document.getElementById('lblNoFallShifts').textContent = t('cleanShifts');
+  document.getElementById('resetSaveBtn').textContent = t('resetProgress');
+  document.getElementById('lblEarned').textContent = t('earned');
+  document.getElementById('lblDelivered').textContent = t('delivered');
+  document.getElementById('lblShift').textContent = currentMode.timeLimit ? t('left') : t('shift');
+  document.getElementById('btnJump').textContent = t('jump');
+  document.getElementById('countdownCaption').textContent = t('getReady');
+  document.getElementById('lblResume').textContent = t('resume');
+  document.getElementById('lblFinishShift').textContent = t('finishShift');
+  document.getElementById('lblHome').textContent = t('home');
+  document.getElementById('endTitle').textContent = t('shiftComplete');
+  document.getElementById('lblFinalEarned').textContent = t('totalEarnedEnd');
+  document.getElementById('lblAvgEarned').textContent = t('avgEarnedEnd');
+  document.getElementById('playAgainBtn').textContent = t('playAgain');
+  document.getElementById('endHomeBtn').textContent = t('home');
+  document.getElementById('hint').innerHTML = t('hint');
+  document.getElementById('buildVersionBtn').textContent = BUILD_VERSION;
+  document.getElementById('readmePre').textContent = README_TEXT;
+
+  document.getElementById('langSelect').value = saveData.settings.lang;
+  const setToggle = (id, on, txt) => {
+    const b = document.getElementById(id);
+    b.textContent = txt || (on ? t('on') : t('off'));
+    b.classList.toggle('on', on);
+  };
+  setToggle('toggleSoundBtn', saveData.settings.sound);
+  setToggle('toggleMusicBtn', saveData.settings.music);
+  setToggle('toggleVibBtn', saveData.settings.vibration);
+  setToggle('toggleHzBtn', saveData.settings.highHz, saveData.settings.highHz ? '120 Hz' : '60 Hz');
+  updateSaveUI();
+  renderChallenges();
+}
+
+function updateSaveUI(){
+  const s = saveData.stats;
+  document.getElementById('modeClassicBest').textContent = s.bestClassicTime !== null ? `${t('bestPrefix')} ${formatTime(s.bestClassicTime)}` : '';
+  document.getElementById('modeRushBest').textContent = s.bestRushEarned > 0 ? `${t('bestPrefix')} ${formatPLN(s.bestRushEarned)}` : '';
+  document.getElementById('modeFreeBest').textContent = s.freeDelivered > 0 ? `${t('delivered')} ${s.freeDelivered}` : '';
+  document.getElementById('statTotalEarned').textContent = formatPLN(s.totalEarned);
+  document.getElementById('statTotalDelivered').textContent = `${s.totalDelivered}`;
+  document.getElementById('statBestClassic').textContent = s.bestClassicTime !== null ? formatTime(s.bestClassicTime) : '—';
+  document.getElementById('statBestRush').textContent = s.bestRushEarned > 0 ? formatPLN(s.bestRushEarned) : '—';
+  document.getElementById('statBestFree').textContent = `${s.freeDelivered}`;
+  document.getElementById('statCleanShifts').textContent = `${s.cleanShifts || 0}`;
+}
+
+/* ---------- [1] Canvas & Level ---------- */
+const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
+const BASE_H = 540;
+let W = 960, H = BASE_H, GROUND_Y = 460;
+const WORLD_W = 6400;
+const grounds = [{x:-200, w:1700}, {x:1650, w:1350}, {x:3150, w:1450}, {x:4750, w:1650}];
+const pads = [{x:1180, w:110, wasInside:false}, {x:4180, w:110, wasInside:false}];
+const shops = [280, 1950, 3550, 5050].map(x => ({x, pending:[]}));
+const ORDER_COLORS = ['#e74c3c','#3498db','#9b59b6','#1abc9c','#e67e22','#f06292'];
+
+const PLAT_SPECS = [
+  {x:600, dy:110, w:170}, {x:900, dy:192, w:150}, {x:2050, dy:110, w:180}, {x:2300, dy:198, w:170},
+  {x:3250, dy:116, w:180}, {x:3800, dy:208, w:160}, {x:5200, dy:110, w:180}, {x:5400, dy:198, w:170}
+];
+const MOVER_SPEC = {x:2600, baseX:2600, dy:82, w:120, range:130, speed:0.9, dx:0, y:378};
+const CUSTOMER_SPECS = [
+  {x:960, dy:192}, {x:2370, dy:198}, {x:2880, dy:0}, {x:3860, dy:208}, {x:5460, dy:198}, {x:6150, dy:0}
+];
+
+let plats = [], collisionSurfaces = [], mover = { ...MOVER_SPEC };
+let customers = CUSTOMER_SPECS.map(c => ({ x:c.x, y:GROUND_Y - c.dy, dy:c.dy }));
+let skyGrad = null;
+
+function rebuildLevelHeights(){
+  GROUND_Y = H - 80;
+  plats = PLAT_SPECS.map(p => ({ x:p.x, y:GROUND_Y - p.dy, w:p.w }));
+  mover.y = GROUND_Y - MOVER_SPEC.dy;
+  collisionSurfaces = [...plats, mover, ...grounds.map(g => ({x:g.x, y:GROUND_Y, w:g.w, ground:true}))];
+  collisionSurfaces.sort((a,b) => a.x - b.x);
+  for(let i=0;i<customers.length;i++){ customers[i].x = CUSTOMER_SPECS[i].x; customers[i].y = GROUND_Y - CUSTOMER_SPECS[i].dy; }
+}
+function fitCanvas(){
+  const vw = Math.max(320, innerWidth), vh = Math.max(240, innerHeight), prevGround = GROUND_Y;
+  const logicalH = vh > vw ? Math.min(720, Math.max(BASE_H, Math.round((vh/vw)*440))) : BASE_H;
+  const logicalW = Math.max(480, Math.round((vw/vh)*logicalH));
+  const dpr = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(3.4e6/(logicalW*logicalH)));
+  W = logicalW; H = logicalH;
+  cvs.width = Math.round(W*dpr); cvs.height = Math.round(H*dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  skyGrad = null; ctx.imageSmoothingQuality = 'high'; rebuildLevelHeights(); buildLayers(dpr);
+  if(typeof P !== 'undefined' && P.y !== undefined){
+    P.y = P.onGround ? (P.standOn ? mover.y : (P.y === prevGround ? GROUND_Y : P.y + (GROUND_Y - prevGround))) : P.y + (GROUND_Y - prevGround);
+    P.prevY = P.y;
+  }
+  if(typeof cp !== 'undefined' && cp) cp.y = GROUND_Y;
+  if(typeof refreshBtnRects === 'function') refreshBtnRects();
+}
+
+/* ---------- [1.5] Sprites ---------- */
+let spriteSheet = null, spriteReady = false;
+const rawSprite = new Image(); rawSprite.src = 'sprites.png';
+rawSprite.onload = () => {
+  try {
+    const off = document.createElement('canvas'); off.width = rawSprite.width; off.height = rawSprite.height;
+    const octx = off.getContext('2d'); octx.drawImage(rawSprite, 0, 0);
+    const imgData = octx.getImageData(0, 0, off.width, off.height);
+    const d = imgData.data, w = off.width, h = off.height, visited = new Uint8Array(w*h);
+    const stack = [0, w-1, (h-1)*w, h*w-1];
+    const isBgWhite = i => { const p = i*4; return d[p]>235 && d[p+1]>235 && d[p+2]>235; };
+    while(stack.length){
+      const i = stack.pop(); if(i<0 || i>=w*h || visited[i]) continue; visited[i]=1;
+      if(!isBgWhite(i)) continue; d[i*4+3]=0; const x=i%w;
+      if(x>0) stack.push(i-1); if(x<w-1) stack.push(i+1); if(i>=w) stack.push(i-w); if(i<(h-1)*w) stack.push(i+w);
+    }
+    octx.putImageData(imgData, 0, 0); spriteSheet = off; spriteReady = true;
+  } catch(e){ spriteSheet = rawSprite; spriteReady = true; }
+};
+const SPRITE_FRAMES = {
+  idle: [{x:0,y:.08,w:.25,h:.245},{x:.25,y:.08,w:.25,h:.245}],
+  cruise: [{x:.5,y:.08,w:.25,h:.245},{x:.75,y:.08,w:.25,h:.245}],
+  fast: [{x:0,y:.4,w:.25,h:.245},{x:.25,y:.4,w:.25,h:.245},{x:.5,y:.4,w:.25,h:.245},{x:.735,y:.4,w:.265,h:.245}],
+  jump: [{x:0,y:.715,w:.25,h:.265},{x:.25,y:.715,w:.25,h:.265},{x:.5,y:.715,w:.25,h:.265}],
+  land: [{x:.75,y:.715,w:.25,h:.265}]
+};
+let enemySheet = null, enemySheetReady = false;
+const rawEnemySprite = new Image(); rawEnemySprite.src = 'vladimir_x_sprite.png';
+rawEnemySprite.onload = () => { enemySheet = rawEnemySprite; enemySheetReady = true; };
+const ENEMY_FRAMES = {
+  idle: [{x:299,y:44,w:152,h:146},{x:501,y:44,w:152,h:146},{x:702,y:44,w:152,h:146}],
+  move: [{x:292,y:226,w:152,h:146},{x:495,y:226,w:152,h:146},{x:703,y:226,w:152,h:146},{x:905,y:226,w:152,h:146}],
+  jump: [{x:298,y:405,w:152,h:154},{x:501,y:405,w:152,h:154},{x:702,y:405,w:152,h:154}],
+  attack: [{x:299,y:592,w:152,h:146},{x:501,y:592,w:152,h:146},{x:702,y:592,w:152,h:146}]
+};
+
+/* ---------- [2] Audio + Background Music ---------- */
+let AC = null;
+function initAudio(){
+  if(!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if(AC && AC.state === 'suspended') AC.resume().catch(()=>{});
+  if(saveData.settings.music) startMusic();
+}
+const SFX_MASTER_VOL = 0.65;
+function tone(freq, dur, type='square', vol=0.12, slide=0){
+  if(!saveData.settings.sound || !AC) return;
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq+slide), t+dur);
+  const v = Math.min(0.25, vol * SFX_MASTER_VOL);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+0.02);
+}
+
+// Menu music (menu_music.mp3): plays from app start until shift begins, fades out smoothly on shift start
+const MENU_MUSIC_VOL = 0.5;
+const menuMusic = new Audio('menu_music.mp3');
+menuMusic.loop = true;
+menuMusic.preload = 'auto';
+menuMusic.volume = MENU_MUSIC_VOL;
+let menuFadeTimer = null;
+let musicAllowed = true; // menu music may play only while a menu screen is shown, never during a shift
+
+function startMusic(){
+  if(!saveData.settings.music || running || !musicAllowed) return;
+  if(menuFadeTimer){ clearInterval(menuFadeTimer); menuFadeTimer = null; }
+  menuMusic.volume = MENU_MUSIC_VOL;
+  const p = menuMusic.play();
+  if(p && p.catch) p.catch(()=>{});
+}
+function fadeOutMenuMusic(durationMs = 1500){
+  if(menuFadeTimer){ clearInterval(menuFadeTimer); menuFadeTimer = null; }
+  if(menuMusic.paused) return;
+  const startVol = menuMusic.volume;
+  const stepMs = 50;
+  const steps = Math.max(1, Math.round(durationMs / stepMs));
+  let cur = 0;
+  menuFadeTimer = setInterval(() => {
+    cur++;
+    const nextVol = startVol * (1 - cur / steps);
+    if(cur >= steps || nextVol <= 0.01){
+      clearInterval(menuFadeTimer);
+      menuFadeTimer = null;
+      menuMusic.pause();
+      menuMusic.volume = MENU_MUSIC_VOL;
+    } else {
+      menuMusic.volume = nextVol;
+    }
+  }, stepMs);
+}
+function stopMusic(){
+  if(menuFadeTimer){ clearInterval(menuFadeTimer); menuFadeTimer = null; }
+  try { menuMusic.pause(); menuMusic.volume = MENU_MUSIC_VOL; } catch(e){}
+}
+
+const pickupMp3 = new Audio('opa_zakaz.mp3'); pickupMp3.preload = 'auto';
+const startMp3 = new Audio('do_pracy_wszystko.mp3'); startMp3.preload = 'auto';
+const startMp3Alt = new Audio('glovo_sila.mp3'); startMp3Alt.preload = 'auto';
+const noOrdersMp3 = new Audio('nu_ego_nahuj.mp3'); noOrdersMp3.preload = 'auto';
+const fallMp3 = new Audio('gandony.mp3'); fallMp3.preload = 'auto';
+const rainMp3A = new Audio('jebany_doszcz.mp3'); rainMp3A.preload = 'auto';
+const rainMp3B = new Audio('gospadi_szo_delaetsa.mp3'); rainMp3B.preload = 'auto';
+const RAIN_SPEED_FACTOR = 0.9;
+let noOrdersSoundPlayed = false, noOrdersTimer = 0, currentMp3 = null;
+function stopAllMp3(){ if(currentMp3){ try { currentMp3.pause(); currentMp3.currentTime = 0; } catch(e){} currentMp3 = null; } }
+function playMp3(audio){
+  if(!saveData.settings.sound) return;
+  try {
+    if(currentMp3 && currentMp3 !== audio){ currentMp3.pause(); currentMp3.currentTime = 0; }
+    audio.volume = 0.55;
+    audio.pause(); audio.currentTime = 0; currentMp3 = audio;
+    const r = audio.play(); if(r?.catch) r.catch(()=>{});
+  } catch(e){}
+}
+const sfx = {
+  jump:   () => { tone(300,.18,'square',.10,+260); vibrate(15,0.15); },
+  land:   () => { tone(120,.12,'triangle',.16,-60); vibrate(20,0.25); },
+  pickup: () => { playMp3(pickupMp3); vibrate(30,0.3); },
+  deliver:() => { tone(660,.1,'square',.11); setTimeout(()=>tone(880,.1,'square',.11),100); setTimeout(()=>tone(1100,.16,'square',.11),200); vibrate(45,0.45); },
+  finish: () => { tone(523,.12,'triangle',.14); setTimeout(()=>tone(659,.12,'triangle',.14),120); setTimeout(()=>tone(784,.14,'triangle',.14),240); setTimeout(()=>tone(1046,.28,'triangle',.16),380); vibrate(80,0.6); },
+  boost:  () => { tone(200,.3,'sawtooth',.08,+700); vibrate(40,0.4); },
+  fall:   () => { playMp3(fallMp3); vibrate(90,0.8); },
+  bump:   () => { tone(90,.16,'triangle',.18,-30); vibrate(60,0.7); },
+  steal:  () => { tone(300,.12,'square',.12,-120); setTimeout(()=>tone(200,.18,'sawtooth',.1,-80),110); }
+};
+
+let scooterSound = null;
+function initScooterSound(){
+  if(scooterSound || !AC) return scooterSound;
+  try {
+    const master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
+    const engine = AC.createOscillator(); engine.type = 'sawtooth'; engine.frequency.value = 40;
+    const filter = AC.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 600;
+    engine.connect(filter).connect(master); engine.start();
+    scooterSound = { master, engine, filter };
+  } catch(e){}
+  return scooterSound;
+}
+function updateScooterSound(ratio, onGround){
+  if(!saveData.settings.sound || !AC){ muteScooterSound(); return; }
+  const s = initScooterSound(); if(!s) return;
+  const spd = Math.min(1.6, Math.abs(ratio)), t = AC.currentTime;
+  s.engine.frequency.setTargetAtTime(36 + spd*84, t, 0.06);
+  s.filter.frequency.setTargetAtTime(360 + spd*900, t, 0.08);
+  s.master.gain.setTargetAtTime((0.02 + spd*0.06) * (onGround?1:0.85), t, 0.1);
+}
+function muteScooterSound(){ if(scooterSound && AC) scooterSound.master.gain.setTargetAtTime(0, AC.currentTime, 0.05); }
+
+/* ---------- [3] Input (Keyboard + Larger Touch + Gamepad) ---------- */
+const keys = {};
+const touchState = { left:false, right:false, jump:false };
+const gpState = { left:false, right:false, jump:false, prevJump:false, prevPause:false, prevRestart:false };
+
+function pollGamepad(){
+  const padsList = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null; for(const p of padsList) if(p && p.connected){ gp = p; break; }
+  if(!gp){ gpState.left=gpState.right=gpState.jump=gpState.prevJump=gpState.prevPause=gpState.prevRestart=false; return; }
+  const ax = gp.axes[0] || 0;
+  gpState.left = ax < -0.35 || !!gp.buttons[14]?.pressed;
+  gpState.right = ax > 0.35 || !!gp.buttons[15]?.pressed;
+  const jd = !!(gp.buttons[0]?.pressed || gp.buttons[1]?.pressed || gp.buttons[12]?.pressed);
+  if(jd && !gpState.prevJump && P) P.jumpBuf = JUMP_BUFFER;
+  if(!jd && gpState.prevJump && P && P.vy < 0) P.vy *= 0.45;
+  gpState.jump = gpState.prevJump = jd;
+  const pd = !!gp.buttons[9]?.pressed; if(pd && !gpState.prevPause && running) togglePause(); gpState.prevPause = pd;
+  const rd = !!gp.buttons[8]?.pressed; if(rd && !gpState.prevRestart && running) startGameCountdown(); gpState.prevRestart = rd;
+}
+
+addEventListener('pointerdown', () => { initAudio(); tryImmersiveFullscreen(); }, { passive:true });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  const isJump = k==='w'||k==='arrowup'||k===' '||e.code==='ArrowUp'||e.code==='KeyW'||e.code==='Space';
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  if(!keys[k] && isJump && P) P.jumpBuf = JUMP_BUFFER;
+  keys[k] = true;
+  if(k==='r' && running) startGameCountdown();
+  if(k==='p' && running) togglePause();
+});
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase(); keys[k] = false;
+  if((k==='w'||k==='arrowup'||k===' '||e.code==='Space') && P && P.vy < 0) P.vy *= 0.45;
+});
+
+const btnLeftEl = document.getElementById('btnLeft'), btnRightEl = document.getElementById('btnRight'), btnJumpEl = document.getElementById('btnJump');
+const activePointers = new Map();
+let btnRects = null;
+function refreshBtnRects(){
+  btnRects = {
+    left: btnLeftEl?.getBoundingClientRect() || null,
+    right: btnRightEl?.getBoundingClientRect() || null,
+    jump: btnJumpEl?.getBoundingClientRect() || null
+  };
+}
+function distToRect(r, x, y){ return r ? Math.hypot(Math.max(r.left-x,0,x-r.right), Math.max(r.top-y,0,y-r.bottom)) : Infinity; }
+function recomputeTouchState(){
+  const prevJ = touchState.jump; let l=false, r=false, j=false;
+  for(const ptr of activePointers.values()){
+    const dL = distToRect(btnRects?.left, ptr.x, ptr.y);
+    const dR = distToRect(btnRects?.right, ptr.x, ptr.y);
+    const dJ = distToRect(btnRects?.jump, ptr.x, ptr.y);
+    if(dJ <= 110 && dJ <= dL && dJ <= dR) j = true;
+    else if(dL <= 85 && dL <= dR) l = true;
+    else if(dR <= 85) r = true;
+  }
+  if(j && !prevJ && P) P.jumpBuf = JUMP_BUFFER;
+  if(!j && prevJ && P && P.vy < 0) P.vy *= 0.45;
+  touchState.left=l; touchState.right=r; touchState.jump=j;
+  btnLeftEl?.classList.toggle('active', l); btnRightEl?.classList.toggle('active', r); btnJumpEl?.classList.toggle('active', j);
+}
+addEventListener('pointerdown', e => {
+  if(e.pointerType==='mouse' || e.target?.closest?.('button, select, input')) return;
+  refreshBtnRects(); activePointers.set(e.pointerId, {x:e.clientX, y:e.clientY}); recomputeTouchState();
+}, { passive:true });
+addEventListener('pointermove', e => {
+  const p = activePointers.get(e.pointerId); if(!p) return; p.x=e.clientX; p.y=e.clientY; recomputeTouchState();
+}, { passive:true });
+addEventListener('pointerup', e => { if(activePointers.delete(e.pointerId)) recomputeTouchState(); }, { passive:true });
+addEventListener('pointercancel', e => { if(activePointers.delete(e.pointerId)) recomputeTouchState(); }, { passive:true });
+function clearTouchButtons(){ activePointers.clear(); touchState.left=touchState.right=touchState.jump=false; btnLeftEl?.classList.remove('active'); btnRightEl?.classList.remove('active'); btnJumpEl?.classList.remove('active'); }
+
+const left  = () => keys['a'] || keys['arrowleft'] || touchState.left || gpState.left;
+const right = () => keys['d'] || keys['arrowright'] || touchState.right || gpState.right;
+
+/* ---------- [4] Game State & Physics ---------- */
+const STEP = 1/120, GRAV = 1500, JUMP_V = 650, MAX_SPD = 340, BOOST_MULT = 2.3, BOOST_TIME = 1.5,
+      ACCEL = 900, BRAKE = 1500, FRICTION = 650, AIR_ACCEL = 520,
+      COYOTE = 0.15, JUMP_BUFFER = 0.20, CAPACITY = 3, PATIENCE = 90,
+      BASE_PAY_PLN = 7.5, MAX_TIP_PLN = 6.0, FALL_PENALTY_PLN = 2.5;
+
+const P = { x:150, y:GROUND_Y, vx:0, vy:0, facing:1, onGround:true, standOn:null, animT:0, coyote:0, jumpBuf:0, landT:0, prevY:GROUND_Y, accelerating:false, boostT:0 };
+let shopsRT = shops.map(s => ({x:s.x, pending:[]}));
+let orders = [], particles = [], popups = [];
+let earningsPLN = 0, delivered = 0, fallsThisShift = 0, shiftT = 0, camX = 0, running = false, paused = false;
+let orderTimer = 8, exhaustTimer = 0, cp = {x:150, y:GROUND_Y};
+let rainActive = false, rainNextAt = 0, rainEndAt = 0, rainDrops = [], rainTransition = 0, rainTransitionDir = 0;
+const ENEMY_SPD = 320;
+const enemy = { active:false, x:0, y:0, vx:0, vy:0, facing:-1, onGround:true, animT:0, nextSpawnAt:25, pushCooldown:0, attackT:0, stealTimer:0 };
+let totalPendingCount = 0, targetedCustomers = new Set(), customerOrdersMap = new Map();
+
+function genLayer(seed, count, minH, maxH, colors){
+  let s = seed, arr = []; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
+  for(let i=0;i<count;i++) arr.push({x:rnd()*2200, w:70+rnd()*90, h:minH+rnd()*(maxH-minH), c:colors[(rnd()*colors.length)|0], win:rnd()>0.3});
+  return arr.sort((a,b)=>a.x-b.x);
+}
+const bldFar = genLayer(1234, 16, 120, 260, ['#7fa8c9','#8fb4d2','#749dc0']);
+const bldNear = genLayer(9876, 14, 160, 330, ['#5d7f9e','#6b8aa8','#527492','#75939f']);
+
+function formatPLN(v){ return `${v.toFixed(2)} zł`; }
+function formatTime(sec){ const c = Math.max(0, sec); return `${Math.floor(c/60)}:${Math.floor(c%60).toString().padStart(2,'0')}`; }
+function recalcPendingCount(){ let n=0; for(const s of shopsRT) n+=s.pending.length; totalPendingCount=n; }
+function recalcTargetedCustomers(){ targetedCustomers.clear(); for(const o of orders) if(o.target) targetedCustomers.add(o.target); }
+function recalcCustomerOrdersMap(){
+  customerOrdersMap.clear();
+  for(const o of orders){ if(!o.target) continue; let a = customerOrdersMap.get(o.target); if(!a){ a=[]; customerOrdersMap.set(o.target,a); } a.push(o); }
+}
+
+function finishShift(){
+  running=false; paused=false; enemy.active=false; clearTouchButtons(); muteScooterSound();
+  saveData.stats.totalEarned = +(saveData.stats.totalEarned + earningsPLN).toFixed(2);
+  saveData.stats.totalDelivered += delivered;
+  if(fallsThisShift === 0 && delivered > 0) saveData.stats.cleanShifts = (saveData.stats.cleanShifts || 0) + 1;
+  if(currentMode.id==='classic' && delivered>=currentMode.goalDeliveries){
+    if(saveData.stats.bestClassicTime===null || shiftT<saveData.stats.bestClassicTime) saveData.stats.bestClassicTime = shiftT;
+  } else if(currentMode.id==='rush' && earningsPLN>saveData.stats.bestRushEarned){
+    saveData.stats.bestRushEarned = earningsPLN;
+  } else if(currentMode.id==='free_roam'){
+    saveData.stats.freeDelivered += delivered;
+  }
+  persistSave(); updateSaveUI(); renderChallenges();
+
+  document.getElementById('endTimeLabel').textContent = currentMode.id==='rush' ? t('rushResultLabel') : (currentMode.id==='free_roam' ? t('freeResultLabel') : t('timeToComplete'));
+  document.getElementById('completionTime').textContent = currentMode.id==='rush' ? formatPLN(earningsPLN) : formatTime(shiftT);
+  document.getElementById('endSummary').textContent = t('deliveredSummary')(delivered, currentMode.goalDeliveries);
+  document.getElementById('finalEarnings').textContent = formatPLN(earningsPLN);
+  document.getElementById('averageEarnings').textContent = formatPLN(earningsPLN / Math.max(1, delivered));
+  showScreen('endScreen','flex','pop');
+  sfx.finish(); updateHUD();
+}
+
+function resetGame(){
+  rebuildLevelHeights(); clearTouchButtons();
+  Object.assign(P, { x:150, y:GROUND_Y, vx:0, vy:0, facing:1, onGround:true, standOn:null, animT:0, coyote:0, jumpBuf:0, landT:0, prevY:GROUND_Y, accelerating:false, boostT:0 });
+  shopsRT = shops.map(s => ({x:s.x, pending:[]})); orders=[]; particles=[]; popups=[];
+  earningsPLN=0; delivered=0; fallsThisShift=0; shiftT=0; camX=0; orderTimer=8; exhaustTimer=0; cp={x:150, y:GROUND_Y};
+  for(const p of pads) p.wasInside=false;
+  noOrdersSoundPlayed=false; noOrdersTimer=0;
+  rainActive=false; rainEndAt=0; rainNextAt=20+Math.random()*40; rainDrops=[]; rainTransition=0; rainTransitionDir=0;
+  enemy.active=false; enemy.vx=0; enemy.vy=0; enemy.facing=-1; enemy.nextSpawnAt=currentMode.id==='free_roam'?999999:0;
+  recalcPendingCount(); recalcTargetedCustomers(); recalcCustomerOrdersMap();
+  spawnOrder(); spawnOrder();
+  paused=false; running=true; hideAllScreens(); inGame=true; document.body.classList.add('in-game');
+  document.getElementById('lblShift').textContent = currentMode.timeLimit ? t('left') : t('shift');
+  document.getElementById('pauseEndShiftBtn').style.display = currentMode.id==='free_roam' ? 'inline-flex' : 'none';
+  updateHUD();
+}
+
+function spawnOrder(){
+  if(totalPendingCount + orders.length >= 5) return false;
+  const cand = shopsRT.filter(s => s.pending.length < 2); if(!cand.length) return false;
+  cand[(Math.random()*cand.length)|0].pending.push({ born:shiftT, color:ORDER_COLORS[(Math.random()*ORDER_COLORS.length)|0] });
+  totalPendingCount++; return true;
+}
+function pickCustomerForShop(sx){
+  const pool = customers.filter(c => !targetedCustomers.has(c) && Math.abs(c.x-sx)>=600 && Math.abs(c.x-sx)<=2700);
+  return pool.length ? pool[(Math.random()*pool.length)|0] : null;
+}
+
+function update(dt){
+  shiftT += dt;
+  if(currentMode.timeLimit && shiftT >= currentMode.timeLimit){ shiftT = currentMode.timeLimit; finishShift(); return; }
+  updateRain(dt);
+  const dir = (right()?1:0) - (left()?1:0);
+  P.accelerating = dir !== 0;
+  if(dir !== 0){ P.facing = dir; P.vx += dir*(P.onGround?ACCEL:AIR_ACCEL)*dt; if(Math.sign(P.vx)!==dir && P.onGround) P.vx += dir*BRAKE*dt; }
+  else if(P.onGround){ const f = FRICTION*dt; P.vx = Math.abs(P.vx)<=f ? 0 : P.vx - Math.sign(P.vx)*f; }
+  const maxSpd = MAX_SPD*(rainActive?RAIN_SPEED_FACTOR:1);
+  const cap = maxSpd*(P.boostT>0?BOOST_MULT:1.6);
+  P.vx = Math.max(-cap, Math.min(cap, P.vx));
+  if(P.boostT>0) P.boostT = Math.max(0, P.boostT-dt);
+  for(const pad of pads){
+    const ins = P.onGround && P.x>pad.x && P.x<pad.x+pad.w;
+    if(ins && !pad.wasInside){ P.boostT=BOOST_TIME; P.vx=P.facing*maxSpd*BOOST_MULT; sfx.boost(); }
+    pad.wasInside = ins;
+  }
+  const jp = keys['w']||keys['arrowup']||keys[' ']||touchState.jump||gpState.jump;
+  if((jp || P.jumpBuf>0) && (P.onGround || P.coyote>0)){
+    P.vy=-JUMP_V; P.jumpBuf=0; P.coyote=0; P.onGround=false; P.standOn=null; sfx.jump();
+    for(let i=0;i<5;i++) spawnParticle(P.x, P.y, '#c9b18a', 80);
+  }
+  if(P.jumpBuf>0) P.jumpBuf = Math.max(0, P.jumpBuf-dt);
+  P.prevY = P.y; P.vy = Math.min(950, P.vy+GRAV*dt); P.x = Math.max(30, Math.min(WORLD_W-30, P.x+P.vx*dt)); P.y += P.vy*dt;
+  const oldMX = mover.x; mover.x = mover.baseX + Math.sin(shiftT*mover.speed)*mover.range; mover.dx = mover.x - oldMX;
+  const wasG = P.onGround; P.onGround=false; P.standOn=null;
+  for(const s of collisionSurfaces){
+    if(s.x > P.x+20) break; if(P.x+20<s.x || P.x-20>s.x+s.w) continue;
+    if(P.vy>=0 && P.prevY<=s.y+6 && P.y>=s.y){ P.y=s.y; P.vy=0; P.onGround=true; P.standOn=(s===mover)?mover:null; break; }
+  }
+  if(P.standOn) P.x += P.standOn.dx;
+  if(wasG && !P.onGround && P.vy>=0) P.coyote=COYOTE; else if(P.onGround) P.coyote=0; else if(P.coyote>0) P.coyote=Math.max(0,P.coyote-dt);
+  if(!wasG && P.onGround){ P.landT=0.24; sfx.land(); }
+  if(P.landT>0) P.landT-=dt;
+  if(P.onGround && !P.standOn && Math.abs(P.y-GROUND_Y)<0.5) cp={x:P.x, y:P.y};
+  if(P.y > H+200){
+    sfx.fall(); fallsThisShift++;
+    P.x=Math.max(30,Math.min(WORLD_W-30,cp.x)); P.y=GROUND_Y; P.vx=0; P.vy=0; P.onGround=true; P.standOn=null; P.prevY=P.y; P.coyote=0; P.jumpBuf=0; P.boostT=0;
+    const lost = Math.min(earningsPLN, FALL_PENALTY_PLN); earningsPLN = Math.max(0, +(earningsPLN-FALL_PENALTY_PLN).toFixed(2));
+    if(lost>0) popups.push({x:P.x, y:P.y-100, txt:`-${lost.toFixed(2)} zł`, t:1.4, c:'#ff6b6b'});
+  }
+  const sr = Math.abs(P.vx)/MAX_SPD; updateScooterSound(sr, P.onGround); P.animT += dt*(1+sr*1.6);
+  exhaustTimer -= dt;
+  if(exhaustTimer<=0 && P.onGround){ exhaustTimer = dir!==0 ? 0.1 : 0.35; spawnParticle(P.x-45*P.facing, P.y-14, 'rgba(90,90,95,0.45)', 30, true); }
+  if(currentMode.id !== 'free_roam') updateEnemy(dt);
+  updateOrders(dt); if(!running) return;
+  updateParticles(dt); updateHUD();
+  camX += (Math.max(0, Math.min(Math.max(0, WORLD_W-W), P.x - W*0.42)) - camX) * Math.min(1, 8*dt);
+}
+
+function spawnEnemy(){
+  const re = WORLD_W-60; let sx = re;
+  for(const g of grounds) if(g.x<re && g.x+g.w>re){ sx=Math.max(g.x+40,Math.min(g.x+g.w-40,re)); break; }
+  Object.assign(enemy, {active:true, x:sx, y:GROUND_Y, vx:0, vy:0, facing:-1, onGround:true, animT:0, pushCooldown:0, attackT:0, stealTimer:0, nextSpawnAt:shiftT+20});
+}
+function updateEnemy(dt){
+  if(!enemy.active){ if(shiftT>=enemy.nextSpawnAt) spawnEnemy(); return; }
+  enemy.animT+=dt; enemy.pushCooldown=Math.max(0,enemy.pushCooldown-dt); enemy.stealTimer=Math.max(0,enemy.stealTimer-dt);
+  if(enemy.attackT>0) enemy.attackT-=dt;
+  let nearS=null, md=700; for(const s of shopsRT) if(s.pending.length){ const d=Math.abs(s.x-enemy.x); if(d<md){ md=d; nearS=s; } }
+  const tdx = (nearS?nearS.x:P.x) - enemy.x;
+  if(Math.abs(tdx)>10) enemy.facing = Math.sign(tdx);
+  enemy.vx += ((Math.abs(tdx)>14 ? enemy.facing*ENEMY_SPD : 0) - enemy.vx)*Math.min(1, 7*dt);
+  if(enemy.onGround && !collisionSurfaces.some(s => (enemy.x+enemy.facing*35)>s.x && (enemy.x+enemy.facing*35)<s.x+s.w) && Math.abs(enemy.vx)>30){
+    enemy.vy=-JUMP_V; enemy.onGround=false;
+  }
+  enemy.prevY=enemy.y; enemy.vy=Math.min(950, enemy.vy+GRAV*dt); enemy.x=Math.max(40,Math.min(WORLD_W-40,enemy.x+enemy.vx*dt)); enemy.y+=enemy.vy*dt;
+  enemy.onGround=false;
+  if(enemy.vy>=0) for(const s of collisionSurfaces){ if(enemy.x+20<s.x||enemy.x-20>s.x+s.w) continue; if(enemy.prevY<=s.y+6 && enemy.y>=s.y){ enemy.y=s.y; enemy.vy=0; enemy.onGround=true; break; } }
+  if(enemy.y>H+200){ spawnEnemy(); return; }
+  if(enemy.onGround && enemy.stealTimer<=0) for(const s of shopsRT) if(s.pending.length && Math.abs(enemy.x-s.x)<58){ s.pending.shift(); totalPendingCount=Math.max(0,totalPendingCount-1); enemy.stealTimer=1.5; enemy.attackT=0.45; sfx.steal(); break; }
+  if(Math.abs(P.x-enemy.x)<58 && Math.abs(P.y-enemy.y)<85 && enemy.pushCooldown<=0){
+    const pd = Math.sign(P.x-enemy.x)||enemy.facing; P.vx=pd*520; P.vy=Math.min(P.vy,-320); P.onGround=false; P.standOn=null; enemy.vx=-pd*160; enemy.pushCooldown=1; sfx.bump();
+  }
+}
+
+function updateOrders(dt){
+  for(const s of shopsRT){
+    if(Math.abs(P.x-s.x)<62 && Math.abs(P.y-GROUND_Y)<42 && orders.length<CAPACITY && s.pending.length){
+      const tg = pickCustomerForShop(s.x); if(!tg) continue;
+      const o = s.pending.shift(); totalPendingCount--; o.target=tg; o.takenAt=shiftT; orders.push(o);
+      recalcTargetedCustomers(); recalcCustomerOrdersMap(); orderTimer=8; sfx.pickup();
+      popups.push({x:s.x, y:GROUND_Y-145, txt:`ORDER (${orders.length}/${CAPACITY})`, t:1.3, c:'#FFC107'});
+    }
+  }
+  for(const s of shopsRT) for(let i=s.pending.length-1;i>=0;i--) if(shiftT-s.pending[i].born>=PATIENCE){ s.pending.splice(i,1); totalPendingCount--; }
+  for(let i=orders.length-1;i>=0;i--){
+    const o = orders[i], tg = o.target;
+    if(Math.abs(P.x-tg.x)<62 && Math.abs(P.y-tg.y)<48){
+      const pay = +((BASE_PAY_PLN + MAX_TIP_PLN*Math.max(0, 1-(shiftT-o.takenAt)/PATIENCE))*currentMode.payoutMult).toFixed(2);
+      earningsPLN = +(earningsPLN + pay).toFixed(2); delivered++;
+      popups.push({x:tg.x, y:tg.y-145, txt:`+${pay.toFixed(2)} zł`, t:1.6, c:'#7CFC90'});
+      orders.splice(i,1); recalcTargetedCustomers(); recalcCustomerOrdersMap(); sfx.deliver();
+      if(currentMode.goalDeliveries && delivered>=currentMode.goalDeliveries){ delivered=currentMode.goalDeliveries; finishShift(); return; }
+    }
+  }
+  if(orders.length===0 && totalPendingCount===0){ if(!noOrdersSoundPlayed){ noOrdersTimer+=dt; if(noOrdersTimer>=3){ playMp3(noOrdersMp3); noOrdersSoundPlayed=true; } } }
+  else { noOrdersTimer=0; noOrdersSoundPlayed=false; }
+  orderTimer -= dt; if(orderTimer<=0) orderTimer = spawnOrder()?8:3;
+}
+
+function spawnParticle(x,y,c,spd,ex=false){ particles.push({x,y,vx:(Math.random()-0.5)*spd,vy:-Math.random()*spd*0.7-(ex?25:10),life:0.5+Math.random()*0.4,maxLife:0.9,color:c,r:ex?4+Math.random()*4:2+Math.random()*3,exhaust:ex}); }
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){ const p=particles[i]; p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.exhaust){ p.vy-=30*dt; p.r+=6*dt; } else p.vy+=300*dt; if(p.life<=0) particles.splice(i,1); }
+  for(let i=popups.length-1;i>=0;i--){ const t=popups[i]; t.t-=dt; t.y-=40*dt; if(t.t<=0) popups.splice(i,1); }
+}
+
+/* ---------- [5] Render ---------- */
+function render(){
+  ctx.clearRect(0,0,W,H); drawSky();
+  drawLayer(layerFar,0.15); drawLayer(layerNear,0.4);
+  ctx.save(); ctx.translate(-camX, 0);
+  drawWorld(); drawParticles(); drawRider(); drawEnemy(); drawPopups(); drawIndicator();
+  ctx.restore(); drawRain();
+}
+function updateRain(dt){
+  if(rainTransitionDir===1){ rainTransition=Math.min(1,rainTransition+dt/3); if(rainTransition>=1) rainTransitionDir=0; }
+  if(!rainActive){
+    if(shiftT>=rainNextAt){
+      rainActive=true; rainEndAt=shiftT+15+Math.random()*25; rainTransition=0; rainTransitionDir=1;
+      rainDrops=Array.from({length:Math.round(W/4)},()=>({x:Math.random()*(W+120)-60,y:Math.random()*H,len:12+Math.random()*18,spd:700+Math.random()*500}));
+      playMp3(Math.random()<0.5?rainMp3A:rainMp3B);
+    }
+    return;
+  }
+  if(shiftT>=rainEndAt && rainTransitionDir!==-1) rainTransitionDir=-1;
+  if(rainTransitionDir===-1){ rainTransition=Math.max(0,rainTransition-dt/3); if(rainTransition<=0){ rainActive=false; rainNextAt=shiftT+35+Math.random()*70; rainDrops=[]; rainTransitionDir=0; return; } }
+  for(const d of rainDrops){ d.y+=d.spd*dt; d.x-=d.spd*0.16*dt; if(d.y>H+20){ d.y=-20; d.x=Math.random()*(W+120); } }
+}
+function drawRain(){
+  if(!rainActive && rainTransition<=0) return;
+  ctx.save(); ctx.fillStyle=`rgba(15,25,45,${0.4*rainTransition})`; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=`rgba(200,230,255,${0.8*rainTransition})`; ctx.lineWidth=1.8; ctx.beginPath();
+  for(const d of rainDrops){ ctx.moveTo(d.x,d.y); ctx.lineTo(d.x-d.len*0.16,d.y+d.len); }
+  ctx.stroke(); ctx.restore();
+}
+function drawSky(){
+  if(!skyGrad){ skyGrad=ctx.createLinearGradient(0,0,0,H); skyGrad.addColorStop(0,'#9ec8e6'); skyGrad.addColorStop(0.72,'#d9e8f2'); skyGrad.addColorStop(1,'#efe6d8'); }
+  ctx.fillStyle=skyGrad; ctx.fillRect(0,0,W,H);
+  const tm=performance.now()/1000, sx=W*.78, sg=ctx.createRadialGradient(sx,84,10,sx,84,95);
+  sg.addColorStop(0,'rgba(255,244,200,.95)'); sg.addColorStop(.35,'rgba(255,236,170,.45)'); sg.addColorStop(1,'rgba(255,236,170,0)');
+  ctx.fillStyle=sg; ctx.fillRect(sx-100,0,200,195); ctx.fillStyle='#fff6d0'; ctx.beginPath(); ctx.arc(sx,84,34,0,7); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.55)';
+  for(const [fx,y,r] of [[.12,70,60],[.38,120,40],[.62,55,70],[.85,110,50]]){
+    const x=(((fx*W-camX*.05+tm*6)%(W+300))+W+300)%(W+300)-150;
+    ctx.beginPath(); ctx.arc(x,y,r*.5,0,7); ctx.arc(x+r*.5,y+4,r*.4,0,7); ctx.arc(x-r*.5,y+6,r*.35,0,7); ctx.fill();
+  }
+}
+let layerFar=null, layerNear=null;
+function mkLayer(layer, baseY, haze, win, sc){
+  const c=document.createElement('canvas'); c.width=Math.round(2200*sc); c.height=Math.round(H*sc);
+  const g=c.getContext('2d'); g.scale(sc,sc);
+  for(const ox of [0,-2200]) for(const b of layer){
+    const x=b.x+ox, top=baseY-b.h, gr=g.createLinearGradient(0,top,0,H);
+    gr.addColorStop(0,b.c); gr.addColorStop(1,haze);
+    g.fillStyle=gr; g.fillRect(x,top,b.w,H-top);
+    g.fillStyle='rgba(15,25,45,.16)'; g.fillRect(x+b.w-8,top,8,H-top);
+    g.fillStyle='rgba(255,255,255,.2)'; g.fillRect(x,top,b.w,3);
+    if(b.win && win) for(let y=top+16;y<baseY-8;y+=20) for(let wx=x+10;wx<x+b.w-16;wx+=16){ g.fillStyle=(((wx*7+y*13)|0)%5===0)?'rgba(255,226,140,.8)':'rgba(220,235,250,.3)'; g.fillRect(wx,y,8,11); }
+    if(((b.x|0)%3)===0){ g.fillStyle=b.c; g.fillRect(x+b.w*.4,top-10,b.w*.2,10); g.fillRect(x+b.w*.5-1,top-28,2,18); }
+  }
+  return c;
+}
+function buildLayers(dpr){ const sc=Math.min(dpr,1.5); layerFar=mkLayer(bldFar,GROUND_Y-130,'#dbe6ef',false,sc); layerNear=mkLayer(bldNear,GROUND_Y-60,'#c9d6e0',true,sc); }
+function drawLayer(cv,f){ if(!cv) return; const off=(camX*f)%2200; ctx.drawImage(cv,-off,0,2200,H); ctx.drawImage(cv,2200-off,0,2200,H); }
+const CUST_COLORS=['#d9895b','#e3b857','#8f7fc7','#58a68f','#d6708a','#6aa0d6'];
+function drawWorld(){
+  const tm=performance.now()/1000;
+  for(let i=0;i<grounds.length;i++){
+    const g=grounds[i];
+    if(g.x+g.w<camX-260||g.x>camX+W+80) continue;
+    ctx.fillStyle='#4d515a'; ctx.fillRect(g.x,GROUND_Y,g.w,H-GROUND_Y);
+    ctx.fillStyle='#7d838c'; ctx.fillRect(g.x,GROUND_Y,g.w,10);
+    ctx.fillStyle='#a3a9b2'; ctx.fillRect(g.x,GROUND_Y,g.w,3);
+    ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(g.x,GROUND_Y+10,g.w,4);
+    ctx.fillStyle='#e8e4d8'; for(let x=g.x+20;x<g.x+g.w-30;x+=70) ctx.fillRect(x,GROUND_Y+36,36,6);
+    const nx=grounds[i+1];
+    if(nx){
+      const gx=g.x+g.w, pg=ctx.createLinearGradient(0,GROUND_Y,0,H);
+      pg.addColorStop(0,'rgba(8,10,16,.55)'); pg.addColorStop(1,'rgba(8,10,16,.96)');
+      ctx.fillStyle=pg; ctx.fillRect(gx,GROUND_Y,nx.x-gx,H-GROUND_Y);
+      ctx.fillStyle='#3a3d45'; ctx.fillRect(gx-5,GROUND_Y,5,H-GROUND_Y); ctx.fillRect(nx.x,GROUND_Y,5,H-GROUND_Y);
+    }
+  }
+  for(const s of [...plats,mover]){
+    const pg=ctx.createLinearGradient(0,s.y,0,s.y+14); pg.addColorStop(0,'#b99472'); pg.addColorStop(1,'#7a5a40');
+    ctx.fillStyle='rgba(0,0,0,.14)'; ctx.fillRect(s.x+6,s.y+14,s.w-12,6);
+    ctx.fillStyle=pg; ctx.fillRect(s.x,s.y,s.w,14);
+    ctx.strokeStyle='rgba(60,40,26,.55)'; ctx.lineWidth=1; ctx.beginPath();
+    for(let x=s.x+40;x<s.x+s.w-10;x+=40){ ctx.moveTo(x,s.y+1); ctx.lineTo(x,s.y+13); } ctx.stroke();
+    ctx.strokeStyle='#4c3826'; ctx.lineWidth=2.5; ctx.strokeRect(s.x,s.y,s.w,14);
+    ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fillRect(s.x+2,s.y+2,s.w-4,2);
+    if(s===mover){ ctx.fillStyle='#FFC107'; for(let x=s.x+6;x<s.x+s.w-14;x+=22) ctx.fillRect(x,s.y+8,11,4); }
+  }
+  for(const p of pads){ ctx.fillStyle='#2b2f36'; ctx.fillRect(p.x,GROUND_Y-2,p.w,8); ctx.fillStyle='#ffd54f'; for(let x=p.x+8;x<p.x+p.w-14;x+=26){ ctx.beginPath(); ctx.moveTo(x,GROUND_Y-2); ctx.lineTo(x+12,GROUND_Y-2); ctx.lineTo(x+6,GROUND_Y-12); ctx.fill(); } }
+  shopsRT.forEach((s,i)=>{
+    const x=s.x, y=GROUND_Y;
+    ctx.fillStyle='#c0563b'; ctx.fillRect(x-70,y-150,140,150);
+    ctx.fillStyle='rgba(0,0,0,.15)'; ctx.fillRect(x+48,y-150,22,150);
+    ctx.fillStyle='#8a3a27'; ctx.fillRect(x-76,y-160,152,12);
+    for(let k=0;k<7;k++){ ctx.fillStyle=k%2?'#fff':'#FFC107'; ctx.fillRect(x-70+k*20,y-96,20,16); }
+    ctx.fillStyle='rgba(0,0,0,.2)'; ctx.fillRect(x-70,y-80,140,4);
+    ctx.fillStyle='#FFC107'; ctx.fillRect(x-36,y-142,72,24);
+    ctx.fillStyle='#181a20'; ctx.font='bold 15px Arial'; ctx.textAlign='center'; ctx.fillText('GLOBO',x,y-125);
+    ctx.fillStyle='#5a3324'; ctx.fillRect(x-18,y-70,36,70);
+    ctx.fillStyle='#bfe3f5'; ctx.fillRect(x-56,y-70,28,34); ctx.fillRect(x+28,y-70,28,34);
+    if(s.pending.length){
+      const by=y-176+Math.sin(tm*3+i)*3;
+      ctx.fillStyle='rgba(20,22,30,.78)'; ctx.fillRect(x-30,by-16,60,22);
+      ctx.fillStyle='#FFC107'; ctx.font='bold 14px Arial'; ctx.fillText(`🍔 x${s.pending.length}`,x,by);
+    }
+  });
+  customers.forEach((c,i)=>{
+    const on=(customerOrdersMap.get(c)||[]).length, x=c.x, y=c.y, col=CUST_COLORS[i%CUST_COLORS.length];
+    if(on){
+      const a=.35+.25*Math.sin(tm*5);
+      ctx.fillStyle=`rgba(124,252,144,${a*.6})`; ctx.fillRect(x-58,y-122,116,124);
+      ctx.strokeStyle='#7CFC90'; ctx.lineWidth=3; ctx.strokeRect(x-58,y-122,116,124);
+    }
+    ctx.fillStyle='rgba(0,0,0,.2)'; ctx.fillRect(x-44,y-3,88,5);
+    ctx.fillStyle=col; ctx.fillRect(x-40,y-84,80,84);
+    ctx.fillStyle='rgba(0,0,0,.16)'; ctx.fillRect(x+26,y-84,14,84);
+    ctx.fillStyle='#3b3f4a'; ctx.beginPath(); ctx.moveTo(x-48,y-84); ctx.lineTo(x,y-112); ctx.lineTo(x+48,y-84); ctx.fill();
+    ctx.fillStyle='#4b2f22'; ctx.fillRect(x-11,y-46,22,46); ctx.fillStyle='#ffd54f'; ctx.fillRect(x+5,y-24,3,3);
+    ctx.fillStyle='#bfe3f5'; ctx.fillRect(x-33,y-74,16,16); ctx.fillRect(x+17,y-74,16,16);
+    ctx.fillStyle='rgba(255,255,255,.4)'; ctx.fillRect(x-33,y-74,16,4); ctx.fillRect(x+17,y-74,16,4);
+    if(on){ const by=y-140+Math.sin(tm*6)*4; ctx.fillStyle='#7CFC90'; ctx.beginPath(); ctx.moveTo(x,by+12); ctx.lineTo(x-10,by-4); ctx.lineTo(x+10,by-4); ctx.fill(); }
+  });
+}
+function drawParticles(){ for(const p of particles){ ctx.globalAlpha=Math.max(0,p.life/p.maxLife); ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+function drawPopups(){ ctx.textAlign='center'; ctx.font='bold 17px Arial'; ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineJoin='round'; for(const p of popups){ ctx.globalAlpha=Math.min(1,p.t); ctx.strokeText(p.txt,p.x,p.y); ctx.fillStyle=p.c; ctx.fillText(p.txt,p.x,p.y); } ctx.globalAlpha=1; }
+function drawRider(){
+  if(grounds.some(g=>P.x>g.x&&P.x<g.x+g.w)){ const k=Math.max(.35,1-(GROUND_Y-P.y)/260); ctx.fillStyle='rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(P.x,GROUND_Y+5,40*k,6*k,0,0,7); ctx.fill(); }
+  ctx.save(); ctx.translate(P.x,P.y); ctx.scale(P.facing,1);
+  if(spriteReady && spriteSheet){
+    const spd=Math.abs(P.vx), f = !P.onGround ? SPRITE_FRAMES.jump[P.vy<-180?0:(P.vy<180?1:2)] : (P.landT>0 ? SPRITE_FRAMES.land[0] : (spd>210 ? SPRITE_FRAMES.fast[Math.floor(P.animT*7)%4] : (spd>15 ? SPRITE_FRAMES.cruise[Math.floor(P.animT*5)%2] : SPRITE_FRAMES.idle[Math.floor(shiftT*5)%2])));
+    const sw=spriteSheet.width*f.w, sh=spriteSheet.height*f.h, dh=108, dw=dh*(sw/sh);
+    ctx.drawImage(spriteSheet, spriteSheet.width*f.x, spriteSheet.height*f.y, sw, sh, -dw*0.5, -dh+8, dw, dh);
+  } else {
+    ctx.fillStyle='#5d4037'; ctx.fillRect(-40,-34,80,22); ctx.fillStyle='#FFC107'; ctx.fillRect(-32,-70,22,34);
+  }
+  ctx.restore();
+}
+function drawEnemy(){
+  if(!enemy.active) return; ctx.save(); ctx.translate(enemy.x,enemy.y); ctx.scale(enemy.facing,1);
+  if(enemySheetReady && enemySheet){
+    const f = enemy.attackT>0 ? ENEMY_FRAMES.attack[Math.floor(enemy.animT*12)%3] : (!enemy.onGround ? ENEMY_FRAMES.jump[1] : ENEMY_FRAMES.move[Math.floor(enemy.animT*12)%4]);
+    const bh=112, dw=bh*(f.w/f.h); ctx.drawImage(enemySheet, f.x, f.y, f.w, f.h, -dw/2, -bh+8, dw, bh);
+  } else { ctx.fillStyle='#8d6e63'; ctx.fillRect(-26,-76,52,76); }
+  ctx.restore();
+}
+function drawIndicator(){
+  const objs = [];
+  orders.forEach(o => { if(o.target && Math.abs(o.target.x-P.x)>=150) objs.push({x:o.target.x, c:'#7CFC90'}); });
+  if(orders.length<CAPACITY) shopsRT.forEach(s => { if(s.pending.length) objs.push({x:s.x, c:'#FFC107'}); });
+  objs.forEach((o,i) => {
+    const dir = Math.sign(o.x-P.x)||1, ax = P.x+dir*72, ay = P.y-115-i*22;
+    ctx.fillStyle=o.c; ctx.beginPath(); ctx.moveTo(ax+dir*14,ay); ctx.lineTo(ax-dir*6,ay-9); ctx.lineTo(ax-dir*6,ay+9); ctx.fill();
+  });
+}
+
+/* ---------- [6] UI & Navigation ---------- */
+function updateHUD(){
+  document.getElementById('earnings').textContent = formatPLN(earningsPLN);
+  document.getElementById('delivered').textContent = currentMode.goalDeliveries ? `${delivered}/${currentMode.goalDeliveries}` : `${delivered}`;
+  document.getElementById('shiftTime').textContent = currentMode.timeLimit ? formatTime(currentMode.timeLimit-shiftT) : formatTime(shiftT);
+}
+const gid = id => document.getElementById(id);
+const ALL_SCREENS = ['splashScreen','startScreen','modeScreen','profileScreen','challengesScreen','settingsScreen','readmeScreen','shiftLoadingScreen','pauseScreen','endScreen','countdownScreen'];
+const SCR_CLASSES = ['active','leaving','enter','in-fwd','in-back','in-pop','out-fwd','out-back','out-fade','out-iris'];
+let curScreen = 'splashScreen', scrTimers = {}, busy = false, inGame = false;
+function hardHide(el){ clearTimeout(scrTimers[el.id]); el.classList.remove(...SCR_CLASSES); el.style.display='none'; }
+function hideAllScreens(){ ALL_SCREENS.forEach(id => hardHide(gid(id))); curScreen = null; }
+// anim: fwd | back | pop | iris | fade (plain crossfade)
+function showScreen(id, displayMode='flex', anim='fade'){
+  const el = gid(id), prev = (curScreen && curScreen!==id) ? gid(curScreen) : null;
+  ALL_SCREENS.forEach(s => { const e = gid(s); if(e!==el && e!==prev) hardHide(e); });
+  hardHide(el);
+  if(prev){
+    prev.classList.add('leaving', anim==='fwd'?'out-fwd' : anim==='back'?'out-back' : anim==='iris'?'out-iris' : 'out-fade');
+    scrTimers[prev.id] = setTimeout(() => hardHide(prev), anim==='iris' ? 900 : 340);
+  }
+  if(anim!=='fade'){
+    [...el.children].forEach((c,i) => c.style.setProperty('--i', i));
+    el.style.setProperty('--d0', anim==='iris' ? '400ms' : '120ms');
+    el.classList.add('enter');
+    if(anim!=='iris') el.classList.add('in-'+anim);
+  }
+  el.style.display = displayMode; curScreen = id;
+  requestAnimationFrame(() => el.classList.add('active'));
+}
+function dismissScreen(id){
+  const e = gid(id); e.classList.add('leaving','out-fade');
+  scrTimers[id] = setTimeout(() => hardHide(e), 300);
+  if(curScreen===id) curScreen = null;
+}
+function goHome(anim){
+  if(typeof anim!=='string') anim = 'back';
+  clearShiftTimers();
+  running=false; paused=false; inGame=false; document.body.classList.remove('in-game');
+  enemy.active=false; stopAllMp3(); muteScooterSound(); clearTouchButtons();
+  showScreen('startScreen','grid',anim); updateSaveUI();
+  musicAllowed = true; startMusic();
+}
+function togglePause(){ paused=!paused; if(paused) showScreen('pauseScreen','flex','pop'); else dismissScreen('pauseScreen'); }
+// Shutter curtain: covers the screen, runs mid() unseen, then lifts
+function curtain(mid){
+  if(busy) return; busy = true;
+  const c = gid('curtain'); c.className = 'on cover';
+  setTimeout(() => { mid(); c.className = 'on reveal'; setTimeout(() => { c.className = ''; busy = false; }, 760); }, 900);
+}
+function exitToHome(){ if(busy) return; curtain(() => goHome('pop')); }
+
+document.getElementById('pauseBtn').onclick = () => { if(running) togglePause(); };
+document.getElementById('resumeBtn').onclick = togglePause;
+document.getElementById('pauseHomeBtn').onclick = exitToHome;
+document.getElementById('pauseEndShiftBtn').onclick = finishShift;
+document.getElementById('endHomeBtn').onclick = exitToHome;
+
+document.getElementById('startBtn').onclick = () => { updateSaveUI(); showScreen('modeScreen','flex','fwd'); };
+document.getElementById('modeBackBtn').onclick = goHome;
+document.querySelectorAll('.mode-card').forEach(b => b.onclick = () => { if(GAME_MODES[b.dataset.mode]) currentMode=GAME_MODES[b.dataset.mode]; startGameCountdown(true); });
+
+document.getElementById('openProfileBtn').onclick = () => { updateSaveUI(); showScreen('profileScreen','flex','fwd'); };
+document.getElementById('profileBackBtn').onclick = goHome;
+document.getElementById('playerNameInput').oninput = e => { saveData.profile.name = e.target.value.trim() || 'Courier'; persistSave(); };
+
+document.getElementById('openChallengesBtn').onclick = () => { renderChallenges(); showScreen('challengesScreen','flex','fwd'); };
+document.getElementById('challengesBackBtn').onclick = goHome;
+
+document.getElementById('openSettingsBtn').onclick = () => { showScreen('settingsScreen','flex','fwd'); };
+document.getElementById('settingsBackBtn').onclick = goHome;
+document.getElementById('langSelect').onchange = e => { saveData.settings.lang=e.target.value; persistSave(); applyTranslations(); };
+document.getElementById('toggleSoundBtn').onclick = () => { saveData.settings.sound=!saveData.settings.sound; if(!saveData.settings.sound){ stopAllMp3(); muteScooterSound(); } persistSave(); applyTranslations(); };
+document.getElementById('toggleMusicBtn').onclick = () => { saveData.settings.music=!saveData.settings.music; if(saveData.settings.music) startMusic(); else stopMusic(); persistSave(); applyTranslations(); };
+document.getElementById('toggleVibBtn').onclick = () => { saveData.settings.vibration=!saveData.settings.vibration; if(saveData.settings.vibration) vibrate(30,0.35); persistSave(); applyTranslations(); };
+document.getElementById('toggleHzBtn').onclick = () => { saveData.settings.highHz=!saveData.settings.highHz; persistSave(); applyTranslations(); };
+document.getElementById('buildVersionBtn').onclick = () => { showScreen('readmeScreen','flex','fwd'); };
+document.getElementById('readmeBackBtn').onclick = () => { showScreen('settingsScreen','flex','back'); };
+document.getElementById('resetSaveBtn').onclick = () => { if(confirm(t('resetConfirm'))){ saveData.stats=defaultSave().stats; persistSave(); updateSaveUI(); renderChallenges(); } };
+
+let countdownInterval = null;
+let shiftLoaderTimer = null;
+function clearShiftTimers(){
+  if(countdownInterval){ clearInterval(countdownInterval); countdownInterval=null; }
+  if(shiftLoaderTimer){ clearInterval(shiftLoaderTimer); shiftLoaderTimer=null; }
+}
+function startGameCountdown(fromMenu){
+  if(busy) return;
+  musicAllowed = false;                       // menu music must never play during a shift
+  fromMenu===true ? fadeOutMenuMusic(1400) : stopMusic();
+  initAudio(); tryImmersiveFullscreen();
+  curtain(() => beginShift(fromMenu===true));
+}
+function beginShift(withLoading){
+  clearShiftTimers();
+  running=false; paused=false; enemy.active=false; inGame=false; document.body.classList.remove('in-game');
+  clearTouchButtons(); hideAllScreens();
+  if(!withLoading){ stopMusic(); runCountdown(); return; }
+  const bar = gid('shiftLoaderBar'), txt = gid('shiftLoaderText'), t0 = performance.now();
+  bar.style.width = '0%'; txt.textContent = `${t('loading')} 0%`;
+  showScreen('shiftLoadingScreen','flex','fade');
+  shiftLoaderTimer = setInterval(() => {
+    const pct = Math.min(100, Math.round((performance.now()-t0)/2000*100));
+    bar.style.width = pct+'%'; txt.textContent = `${t('loading')} ${pct}%`;
+    if(pct >= 100){ clearInterval(shiftLoaderTimer); shiftLoaderTimer=null; stopMusic(); runCountdown(); }
+  }, 60);
+}
+function runCountdown(){
+  const num = gid('countdownNumber'); let sec = 3;
+  const tick = () => { num.textContent = sec; num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop'); };
+  showScreen('countdownScreen','flex','fade'); tick();
+  playMp3(Math.random() < 0.5 ? startMp3 : startMp3Alt);
+  countdownInterval = setInterval(() => {
+    sec--;
+    if(sec > 0){ tick(); return; }
+    clearInterval(countdownInterval); countdownInterval = null;
+    resetGame();
+    const go = gid('goFlash'); go.classList.remove('run'); void go.offsetWidth; go.classList.add('run');
+  }, 1000);
+}
+document.getElementById('restartBtn').onclick = startGameCountdown;
+document.getElementById('playAgainBtn').onclick = startGameCountdown;
+document.getElementById('rotateSkipBtn').onclick = () => { document.getElementById('rotateWarning').style.display='none'; tryImmersiveFullscreen(); };
+
+function handleAppBackground(){
+  stopMusic();
+  stopAllMp3();
+  muteScooterSound();
+  clearTouchButtons();
+  if(running && !paused){
+    paused = true;
+    showScreen('pauseScreen','flex','pop');
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden) handleAppBackground();
+  else if(!running && saveData.settings.music) startMusic();
+});
+window.addEventListener('pagehide', handleAppBackground);
+window.addEventListener('blur', () => {
+  if(document.hidden) handleAppBackground();
+});
+
+addEventListener('resize', () => setTimeout(fitCanvas, 100));
+addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
+fitCanvas(); applyTranslations();
+
+// Try starting music immediately on open
+startMusic();
+
+// 7-second splash loading screen
+const SPLASH_MS = 7000;
+const splashStart = performance.now();
+const loaderBar = document.getElementById('loaderBar');
+const splashText = document.getElementById('splashText');
+const splashTick = setInterval(() => {
+  const pct = Math.min(100, Math.round(((performance.now() - splashStart) / SPLASH_MS) * 100));
+  loaderBar.style.width = `${pct}%`;
+  splashText.textContent = `${t('loading')} ${pct}%`;
+  if(pct >= 100){
+    clearInterval(splashTick);
+    goHome('iris');
+  }
+}, 80);
+
+let last = performance.now(), acc = 0, lastRender = 0;
+function frame(tnow){
+  requestAnimationFrame(frame);
+  pollGamepad();
+  const ft = Math.min((tnow - last)/1000, 0.1); last = tnow;
+  if(running && !paused){ acc += ft; while(acc >= STEP){ update(STEP); acc -= STEP; } }
+  else muteScooterSound();
+  const fps = paused ? 15 : (saveData.settings.highHz ? 120 : 60);
+  if(inGame && tnow - lastRender >= 1000/fps - 1){ render(); lastRender = tnow; }
+}
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
